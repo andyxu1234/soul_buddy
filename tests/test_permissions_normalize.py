@@ -1,5 +1,5 @@
 """Command normalization + hard_deny matching (A05)."""
-from soul_buddy.permissions.normalize import (
+from lambda_app.permissions.normalize import (
     normalize, scan_hard_deny, is_unresolvable,
 )
 

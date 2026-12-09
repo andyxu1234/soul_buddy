@@ -1,7 +1,7 @@
 # 09 · 工具执行层
 
-> 代码包：`soul_buddy/tools/`（关联 `soul_buddy/skills/tool.py`、`soul_buddy/subagents/tool.py`）
-> MCP 接入：`soul_buddy/mcp/`（connector.py / bridge.py / grant.py）
+> 代码包：`lambda_app/tools/`（关联 `lambda_app/skills/tool.py`、`lambda_app/subagents/tool.py`）
+> MCP 接入：`lambda_app/mcp/`（connector.py / bridge.py / grant.py）
 > 系统当前内置 **15 个工具**，外加**按需动态加载的 MCP 工具**（数量/名称取决于 `mcp.json` 配置）。
 > 所有工具均为纯函数 `handler(args, ctx) -> ToolResult`，执行失败一律转为 `ToolResult`，异常不会穿透到 agent 循环。
 
@@ -46,7 +46,7 @@ MCP 工具**没有固定清单**——由用户在 `mcp.json` 中配置的 conne
 
 ## MCP 工具的加载机制
 
-MCP 工具通过 `soul_buddy/mcp/` 包接入，最终被注册进**同一个 `ToolRegistry`**，
+MCP 工具通过 `lambda_app/mcp/` 包接入，最终被注册进**同一个 `ToolRegistry`**，
 与内置工具走完全相同的受管分发路径（policy → permissions 门 → MCP grant 白名单 → 实际调用）。
 
 **1. 配置来源（`mcp.json`）**
@@ -80,4 +80,4 @@ MCP 工具通过 `soul_buddy/mcp/` 包接入，最终被注册进**同一个 `To
 
 > 实现细节、设计约束（凭据隔离、备份布局、超时杀树等）见代码：
 > `registry.py`（注册/分发）、`bash.py`、`fs.py`、`env.py`、`present.py`、`knowledge.py`、`memory.py`、`rollback.py`，
-> 以及 `soul_buddy/skills/tool.py`、`soul_buddy/subagents/tool.py`。
+> 以及 `lambda_app/skills/tool.py`、`lambda_app/subagents/tool.py`。

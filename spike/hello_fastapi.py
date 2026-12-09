@@ -20,7 +20,7 @@ import openai                 # noqa: F401
 import anthropic              # noqa: F401
 import sqlalchemy             # noqa: F401
 
-app = FastAPI(title="soul_buddy_spike")
+app = FastAPI(title="lambda_app_spike")
 
 
 @app.get("/api/v1/health")

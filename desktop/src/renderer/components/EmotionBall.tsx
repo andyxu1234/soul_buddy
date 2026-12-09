@@ -27,7 +27,7 @@ export interface EmotionBallProps {
 }
 
 /**
- * SoulBuddy 的 EmotionBall 表情球组件
+ * Lambda 的 EmotionBall 表情球组件
  * 基于 Emotion Ball 引擎（sam70361/aora-bot）
  *
  * 32 种表情 ID 速查：

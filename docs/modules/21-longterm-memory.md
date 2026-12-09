@@ -7,13 +7,13 @@
 
 ## §1 概述
 
-soulbuddy 的长期记忆重构为**三条轨**并行，替代旧的单 `memory` 表方案：
+lambda 的长期记忆重构为**三条轨**并行，替代旧的单 `memory` 表方案：
 
 - **轨 A · MD 档案**：`SOUL/AGENTS/MEMORY/USER/PROJECT.md` + `memory/` 子目录，稳定身份与约定，系统**只读不写**（防投影覆盖人工修改）。
 - **轨 B · DB 蒸馏**：transcript → `raw_events` → LLM candidates → 纯规则提升为 `atoms`，沉淀跨会话事实。
 - **轨 C · 统一召回**：FTS 检索 + 5 因子 rerank + 预算截断，注入每轮 system prompt。
 
-关键决策：**不做旧表迁移与兼容**——新库 `soulbuddy-memory.db` 完全不读旧 `memory` 表；升级前由用户自行备份。
+关键决策：**不做旧表迁移与兼容**——新库 `lambda-memory.db` 完全不读旧 `memory` 表；升级前由用户自行备份。
 
 ## §2 模块划分
 
@@ -75,7 +75,7 @@ rerank 权重：(0.40 bm25, 0.20 importance, 0.15 confidence, 0.15 recency, 0.10
 
 - 旧 `memory` 单表 + `MemoryManager`（user>workspace>cloud 三层 + `render_segment`）**保留运行**（tools 与 settings 仍依赖），但**新引擎不读旧表**。
 - 设计原则「MD 系统只读不写」⇒ tools 旧写入（`save_user_preference` / `write_workspace_fact`）**不改写为写 MD**，避免与防覆盖约束冲突。
-- 升级路径：`~/.soul_buddy/soulbuddy-memory.db` 全新，无迁移；旧库由用户自行决定保留/备份。
+- 升级路径：`~/.lambda_app/lambda-memory.db` 全新，无迁移；旧库由用户自行决定保留/备份。
 
 ## §7 测试与验证
 

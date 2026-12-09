@@ -19,7 +19,7 @@
 ```
 用户
  ↓
-主 SoulAgent (Orchestrator)
+主 LambdaAgent (Orchestrator)
  ├─ 意图理解 / 复杂度评估 / 路由决策
  ├─ 全局计划维护
  ├─ task 工具调用
@@ -37,7 +37,7 @@ Sub-agent (explore / reviewer / ...)
 ## 3. 模块结构
 
 ```
-soul_buddy/subagents/
+lambda_app/subagents/
 ├── __init__.py     # 导出 SubAgentRegistry, SubAgentRunner, SubAgentConfig, TASK_TOOL_SPEC, run_task
 ├── model.py        # SubAgentConfig 数据类 + agent.yaml frontmatter 解析
 ├── registry.py     # SubAgentRegistry: 两层目录扫描 (user + project, 项目优先)
@@ -74,14 +74,14 @@ max_time_s: 300
 
 | 层 | 路径 | 优先级 | 用途 |
 |---|---|---|---|
-| builtin | `soul_buddy/subagents/builtin/<name>/agent.yaml` | 最低 | 随包分发,开箱即用 |
-| user | `~/.soul_buddy/subagents/<name>/agent.yaml` | 中 | 跨项目个人自定义 |
-| project | `{workspace}/.soul_buddy/subagents/<name>/agent.yaml` | 最高 | 项目特定,团队共享(跟代码走) |
+| builtin | `lambda_app/subagents/builtin/<name>/agent.yaml` | 最低 | 随包分发,开箱即用 |
+| user | `~/.lambda_app/subagents/<name>/agent.yaml` | 中 | 跨项目个人自定义 |
+| project | `{workspace}/.lambda_app/subagents/<name>/agent.yaml` | 最高 | 项目特定,团队共享(跟代码走) |
 
 **设计要点:**
-- **builtin 随包分发**——放在 `soul_buddy/subagents/builtin/` 包目录里,所有用户开箱即用,不需要手动创建。当前内置 `explore` 一个 sub-agent。
-- **user 跨项目**——`~/.soul_buddy/subagents/` 是用户个人自定义的跨项目 sub-agent(个人偏好)。
-- **project 跟代码走**——`{workspace}/.soul_buddy/subagents/` 是项目特定的 sub-agent,可以提交到 git,团队共享。
+- **builtin 随包分发**——放在 `lambda_app/subagents/builtin/` 包目录里,所有用户开箱即用,不需要手动创建。当前内置 `explore` 一个 sub-agent。
+- **user 跨项目**——`~/.lambda_app/subagents/` 是用户个人自定义的跨项目 sub-agent(个人偏好)。
+- **project 跟代码走**——`{workspace}/.lambda_app/subagents/` 是项目特定的 sub-agent,可以提交到 git,团队共享。
 
 启动时只扫 frontmatter,不读 body(惰性);`index_block()` 返回紧凑索引注入主 Agent system prompt。
 
@@ -167,7 +167,7 @@ if req.tool in TASK_TOOLS or req.tool in SKILL_TOOLS:
 
 ### 4.4 agent.py
 
-- `SoulAgent.__init__` 新增 `subagents` 和 `subagent_runner_factory` 参数
+- `LambdaAgent.__init__` 新增 `subagents` 和 `subagent_runner_factory` 参数
 - `_system_prompt` 注入 `subagents.index_block()` 到 system prompt
 - `_tool_ctx` 传递 sub-agent 相关字段到 `ToolContext`
 - `SYSTEM_PROMPT` 在工具列表里加 `task`
@@ -179,7 +179,7 @@ if req.tool in TASK_TOOLS or req.tool in SKILL_TOOLS:
 subagents = SubAgentRegistry(workspace_root=session.workspace_root,
                              user_dir=SUBAGENTS_DIR)
 runner_factory = lambda: SubAgentRunner(settings, audit, storage)
-SoulAgent(..., subagents=subagents, subagent_runner_factory=runner_factory)
+LambdaAgent(..., subagents=subagents, subagent_runner_factory=runner_factory)
 ```
 
 ## 5. 返回值契约
@@ -252,11 +252,11 @@ Sub-agent 是**新增一层**,不替换任何现有能力:
 
 ### 10.1 内置 explore(随包分发,开箱即用)
 
-位于 `soul_buddy/subagents/builtin/explore/agent.yaml`,随包分发,所有用户开箱即用,不需要手动创建。当前内置这一个 sub-agent。
+位于 `lambda_app/subagents/builtin/explore/agent.yaml`,随包分发,所有用户开箱即用,不需要手动创建。当前内置这一个 sub-agent。
 
 ### 10.2 user-level 自定义(跨项目)
 
-在 `~/.soul_buddy/subagents/<name>/agent.yaml` 创建:
+在 `~/.lambda_app/subagents/<name>/agent.yaml` 创建:
 
 ```yaml
 ---
@@ -272,7 +272,7 @@ max_turns: 8
 
 ### 10.3 project-level 自定义(跟代码走,团队共享)
 
-在 `{workspace}/.soul_buddy/subagents/<name>/agent.yaml` 创建,可以提交到 git:
+在 `{workspace}/.lambda_app/subagents/<name>/agent.yaml` 创建,可以提交到 git:
 
 ```yaml
 ---

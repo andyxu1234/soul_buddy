@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成 soul_buddy 模块文档（modules/ 下一份 md 对应一个代码包 / 功能模块）。
+"""生成 lambda_app 模块文档（modules/ 下一份 md 对应一个代码包 / 功能模块）。
 
 依据：
   - docs/implementation-plan.md  §4 目录结构（代码包 → 文件清单）
@@ -12,12 +12,12 @@
 """
 import os
 
-OUT = r"C:\andy\codebase\soul_buddy\docs\modules"
+OUT = r"C:\andy\codebase\lambda_app\docs\modules"
 
 # 每个模块：id, name, pkg, m_ref, phase, risk, responsibility, files, decisions, todos
 MODULES = [
     dict(
-        id="01", name="配置与全局常量", pkg="soul_buddy/config.py",
+        id="01", name="配置与全局常量", pkg="lambda_app/config.py",
         m_ref="—（横切支撑）", phase="P0", risk="低",
         responsibility=(
             "集中管理运行设置与目录布局：Settings（API key 来源、状态目录、workspace 根）、"
@@ -30,17 +30,17 @@ MODULES = [
             "MAX_CONCURRENT_RUNS = 4：同时 running 的 run 上限，第 5 个返回 429（BR-34/B06 修订 BR-11）",
             "并发上限作用在『running run』而非 session 数（BR-11 经 B06 修订）",
             "token 估算默认启发式（中文 ×1.0、ASCII 字母数字 ×0.25、ASCII 符号 ×1/3、emoji ×2.0），tiktoken 仅可选增强（A23）",
-            "状态目录默认 ~/.soul_buddy，不污染用户 workspace（A26 附则）",
+            "状态目录默认 ~/.lambda_app，不污染用户 workspace（A26 附则）",
         ],
         todos=[
             "定义 Settings（pydantic-settings），从 .env 读 DEEPSEEK/ANTHROPIC/OPENAI key",
-            "落地目录布局：~/.soul_buddy/{sessions,audit,permissions.json,backups}",
+            "落地目录布局：~/.lambda_app/{sessions,audit,permissions.json,backups}",
             "导出 CONTEXT_WINDOW（按模型名）与压缩阈值、配额常量",
             "导出 MAX_TURNS / MAX_CONCURRENT_RUNS / 单 run 同工具重放阈值(3)",
         ],
     ),
     dict(
-        id="02", name="数据模型", pkg="soul_buddy/models.py",
+        id="02", name="数据模型", pkg="lambda_app/models.py",
         m_ref="—（横切支撑）", phase="P0", risk="低",
         responsibility=(
             "定义跨层共享的数据结构：SessionRecord、ToolResult、Event、PermissionRequest。"
@@ -61,7 +61,7 @@ MODULES = [
         ],
     ),
     dict(
-        id="03", name="事件总线与 SSE", pkg="soul_buddy/events.py",
+        id="03", name="事件总线与 SSE", pkg="lambda_app/events.py",
         m_ref="M9 API 与实时通道", phase="P0", risk="中",
         responsibility=(
             "进程内 EventBus：按 session 订阅，把领域事件转成 SSE 帧推给前端。"
@@ -81,7 +81,7 @@ MODULES = [
         ],
     ),
     dict(
-        id="04", name="持久化（JSONL transcript）", pkg="soul_buddy/storage.py",
+        id="04", name="持久化（JSONL transcript）", pkg="lambda_app/storage.py",
         m_ref="M6 持久化与会话", phase="P0", risk="中",
         responsibility=(
             "★ P0 必交付。JSONL transcript 作为唯一 source of truth，append-only、崩溃安全、"
@@ -102,11 +102,11 @@ MODULES = [
         ],
     ),
     dict(
-        id="05", name="审计链", pkg="soul_buddy/audit.py",
+        id="05", name="审计链", pkg="lambda_app/audit.py",
         m_ref="M5 审计层", phase="P1", risk="中",
         responsibility=(
             "哈希链 + head anchor 三态 + Windows msvcrt.locking。目标是防误操作、防 bug、"
-            "提供可观测性（明确不防已具备 ~/.soul_buddy 写权限的本地攻击者）。"),
+            "提供可观测性（明确不防已具备 ~/.lambda_app 写权限的本地攻击者）。"),
         files=[("audit.py", "~430",
                 "哈希链 + head anchor 三态(A10) + Windows msvcrt.locking")],
         decisions=[
@@ -126,7 +126,7 @@ MODULES = [
         ],
     ),
     dict(
-        id="06", name="Agent 执行循环", pkg="soul_buddy/agent.py",
+        id="06", name="Agent 执行循环", pkg="lambda_app/agent.py",
         m_ref="M2 Agent 执行循环", phase="P0", risk="高",
         responsibility=(
             "★ 真 LLM tool-calling loop（替换 mini_workbuddy 的 _plan() 正则）。"
@@ -134,7 +134,7 @@ MODULES = [
         files=[("agent.py", "~280",
                 "真 LLM tool-calling loop（+ budget warning / 工具串行）")],
         decisions=[
-            "真模型循环替正则：SoulAgent.run()（README 核心决策）",
+            "真模型循环替正则：LambdaAgent.run()（README 核心决策）",
             "工具串行执行，避免写冲突与审计乱序（BR-27 / A16）",
             "MAX_TURNS=40；第 32 轮发 turn_budget_warning；达上限保留副作用、不自动回滚（BR-01 / BR-28 / A11）",
             "deny 不中断循环，作为 tool_result 内容返回模型（BR-18）",
@@ -151,7 +151,7 @@ MODULES = [
         ],
     ),
     dict(
-        id="07", name="Provider 适配层", pkg="soul_buddy/providers/",
+        id="07", name="Provider 适配层", pkg="lambda_app/providers/",
         m_ref="M1 Provider 适配层", phase="P0 / P1", risk="中",
         responsibility=(
             "四家 LLM 形状归一化：Provider / ToolSpec / ToolCall / ModelTurn / ProviderRequest。"
@@ -172,12 +172,12 @@ MODULES = [
         todos=[
             "定义 base 归一化基类与 ToolSpec/ToolCall/ModelTurn",
             "实现 deepseek（默认）/ anthropic / openai_chat 三家适配",
-            "实现 offline：set_script / callable / SOUL_OFFLINE_SCRIPT 文件加载 / 耗尽默认返回（BR-29）",
+            "实现 offline：set_script / callable / LAMBDA_OFFLINE_SCRIPT 文件加载 / 耗尽默认返回（BR-29）",
             "统一流式与非流式的 ModelTurn 归一并联调",
         ],
     ),
     dict(
-        id="08", name="权限治理层", pkg="soul_buddy/permissions/",
+        id="08", name="权限治理层", pkg="lambda_app/permissions/",
         m_ref="M4 权限治理层", phase="P1", risk="高",
         responsibility=(
             "★ D1 修订：从 tools/ 提升为顶层包。规则表、路径守卫、bash 命令内路径二次扫描、"
@@ -211,7 +211,7 @@ MODULES = [
         ],
     ),
     dict(
-        id="09", name="工具执行层", pkg="soul_buddy/tools/",
+        id="09", name="工具执行层", pkg="lambda_app/tools/",
         m_ref="M3 工具执行层", phase="P1", risk="高",
         responsibility=(
             "6 个工具 + 注册表分发 + 失败转数据。所有工具必须经过 permissions 门；"
@@ -238,7 +238,7 @@ MODULES = [
         ],
     ),
     dict(
-        id="10", name="上下文管理", pkg="soul_buddy/context/",
+        id="10", name="上下文管理", pkg="lambda_app/context/",
         m_ref="M7 上下文管理", phase="P2", risk="中",
         responsibility=(
             "外部化、压缩、prompt 预算拼装。让长会话不爆上下文。P2 不注册 memory segment"
@@ -265,7 +265,7 @@ MODULES = [
         ],
     ),
     dict(
-        id="11", name="记忆层", pkg="soul_buddy/memory/",
+        id="11", name="记忆层", pkg="lambda_app/memory/",
         m_ref="M8 记忆层", phase="P3", risk="低",
         responsibility=(
             "三层记忆 recall 与注入：workspace / user / cloud。作为 PromptSegment 候选注入 system prompt。"
@@ -291,7 +291,7 @@ MODULES = [
         ],
     ),
     dict(
-        id="12", name="API 与实时通道", pkg="soul_buddy/api/",
+        id="12", name="API 与实时通道", pkg="lambda_app/api/",
         m_ref="M9 API 与实时通道", phase="P0 / P1 / P5", risk="高",
         responsibility=(
             "FastAPI 装配：REST（sessions/runs/permissions/maintenance/shutdown）、"
@@ -310,7 +310,7 @@ MODULES = [
         ],
         decisions=[
             "单 worker 硬编码断言，禁止 --reload / --workers>1（BR-11 / D2 / A19）",
-            "cookie 鉴权：一次性 + 60s（从 SOULBUDDY_READY 起算）+ SameSite=Strict + 日志脱敏（BR-12 / BR-23 / A09 / B11）",
+            "cookie 鉴权：一次性 + 60s（从 LAMBDA_READY 起算）+ SameSite=Strict + 日志脱敏（BR-12 / BR-23 / A09 / B11）",
             "SSE snapshot-first + Last-Event-ID（BR-10 / D3，与 M03-events 协同）",
             "ask 超时 300s 转 DENY，前端 POST 返回 409（BR-13 / A17）",
             "启动对账：anchor 三态 + SQLite 重建（A10 / A20）；bootstrap 重放 401（BR-23）",
@@ -326,7 +326,7 @@ MODULES = [
         ],
     ),
     dict(
-        id="13", name="桌面壳 / 打包 / 安装", pkg="soul_buddy/desktop/",
+        id="13", name="桌面壳 / 打包 / 安装", pkg="lambda_app/desktop/",
         m_ref="M10 桌面壳 / M11 打包与分发 / M12 安装与生命周期",
         phase="P4 / P5", risk="中 / 高 / 高",
         responsibility=(

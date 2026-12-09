@@ -2,12 +2,12 @@
 import tempfile
 from pathlib import Path
 
-from soul_buddy.context.compact import (
+from lambda_app.context.compact import (
     CompactController, needs_compact, _message_tokens, _message_text,
     build_summary_prompt, split_summary_response,
 )
-from soul_buddy.context.externalize import Externalizer, mark_missing_pointers
-from soul_buddy.config import (
+from lambda_app.context.externalize import Externalizer, mark_missing_pointers
+from lambda_app.config import (
     EXTERNALIZE_THRESHOLD_BYTES, DEFAULT_CONTEXT_WINDOW, context_window,
 )
 
@@ -358,7 +358,7 @@ def test_hard_limit_preflight_and_force_reduce():
 # --- P1-7: durable block renders into the system prompt ------------------------
 
 def test_durable_block_renders_into_system_prompt():
-    from soul_buddy.context import build_context_layer
+    from lambda_app.context import build_context_layer
     ctx = build_context_layer(register_base_segments=False)
     ctx.compact.durable_block = "- Decision: use SQLite WAL"
     text, meta = ctx.assemble_system_prompt(None)
@@ -390,7 +390,7 @@ def test_externalize_head_tail_preview(tmp_path):
 # --- P1-10: bash output bounding -------------------------------------------------
 
 def test_bash_output_bounded_and_externalized(tmp_path):
-    from soul_buddy.tools.bash import _bound_output
+    from lambda_app.tools.bash import _bound_output
 
     class Ctx:
         session_id = "s1"
@@ -423,7 +423,7 @@ def _png_header(w: int, h: int) -> bytes:
 
 
 def test_estimate_image_tokens_uses_pixel_dimensions(tmp_path):
-    from soul_buddy.context.tokens import estimate_image_tokens
+    from lambda_app.context.tokens import estimate_image_tokens
 
     big = tmp_path / "shot.png"
     big.write_bytes(_png_header(1920, 1080) + b"\x00" * 16)
@@ -436,7 +436,7 @@ def test_estimate_image_tokens_uses_pixel_dimensions(tmp_path):
 
 
 def test_estimate_image_tokens_fallback_and_explicit_size(tmp_path):
-    from soul_buddy.context.tokens import (estimate_image_tokens,
+    from lambda_app.context.tokens import (estimate_image_tokens,
                                            IMAGE_TOKEN_FALLBACK)
 
     # 读不到文件 -> 兜底常量，绝不抛
@@ -451,7 +451,7 @@ def test_estimate_image_tokens_fallback_and_explicit_size(tmp_path):
 
 
 def test_image_dimension_probes(tmp_path):
-    from soul_buddy.context.tokens import _image_dimensions
+    from lambda_app.context.tokens import _image_dimensions
 
     gif = tmp_path / "a.gif"
     gif.write_bytes(b"GIF89a" + (1920).to_bytes(2, "little")
@@ -484,7 +484,7 @@ def test_image_dimension_probes(tmp_path):
 
 
 def test_estimate_images_tokens_sums_all_refs(tmp_path):
-    from soul_buddy.context.tokens import estimate_images_tokens
+    from lambda_app.context.tokens import estimate_images_tokens
 
     p = tmp_path / "s.png"
     p.write_bytes(_png_header(1024, 1024) + b"\x00" * 16)
@@ -634,7 +634,7 @@ def test_compact_if_needed_provider_channel_triggers():
 # --- P0-4: context-overflow detection + force_reduce offload ------------------
 
 def test_is_context_overflow_error_matches_provider_messages():
-    from soul_buddy.providers.base import is_context_overflow_error
+    from lambda_app.providers.base import is_context_overflow_error
 
     class FakeErr(Exception):
         pass
@@ -666,7 +666,7 @@ def test_force_reduce_offloads_dropped_turns(tmp_path):
 # --- P1-6: tool schema token cache --------------------------------------------
 
 def test_tool_schema_token_cache_reuses_estimate():
-    from soul_buddy.context.usage import (
+    from lambda_app.context.usage import (
         ContextUsageCalculator, _TOOL_SCHEMA_CACHE,
     )
 
@@ -692,7 +692,7 @@ def test_tool_schema_token_cache_reuses_estimate():
 
 
 def test_context_usage_calc_tool_total_matches_shared_estimator():
-    from soul_buddy.context.usage import ContextUsageCalculator
+    from lambda_app.context.usage import ContextUsageCalculator
 
     calc = ContextUsageCalculator("offline")
     assert calc.calc("sys", {}, [], [], 0).total > 0

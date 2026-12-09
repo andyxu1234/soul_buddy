@@ -1,6 +1,6 @@
 # RAG 管线全景（资料库如何工作）
 
-> 对应代码：`soul_buddy/knowledge/`（模块文档见 [14-knowledge.md](../modules/14-knowledge.md)）、
+> 对应代码：`lambda_app/knowledge/`（模块文档见 [14-knowledge.md](../modules/14-knowledge.md)）、
 > 会话侧接线见 [15-experts.md](../modules/15-experts.md)。
 > 本文用 4 张图讲清两件事：**文档怎么变成向量入库**（索引管线），**提问时怎么查出相关片段**（查询管线）。
 
@@ -35,7 +35,7 @@ flowchart TD
   U["资料库页选择文件（可多选）"] --> UP["POST /api/v1/kb/{kb_id}/documents<br/>multipart 上传"]
   UP --> V{"路由校验"}
   V -- "扩展名不在白名单 / 大于 30MB / 空文件" --> RJ["rejected：UI 提示跳过原因"]
-  V -- 通过 --> SAVE["原文落盘<br/>~/.soul_buddy/kb/uploads/&lt;kb_id&gt;/&lt;doc_id&gt;&lt;ext&gt;"]
+  V -- 通过 --> SAVE["原文落盘<br/>~/.lambda_app/kb/uploads/&lt;kb_id&gt;/&lt;doc_id&gt;&lt;ext&gt;"]
   SAVE --> DB1[("kb.db 写入文档行<br/>status = pending")]
   DB1 --> ENQ["IngestWorker.enqueue(doc_id)<br/>后台单线程队列，接口立即返回"]
   ENQ --> POLL["桌面端每 2s 轮询<br/>documents 列表刷状态徽章"]
@@ -88,7 +88,7 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-  subgraph HOME ["~/.soul_buddy/kb/（整个目录可整体备份 / 删除）"]
+  subgraph HOME ["~/.lambda_app/kb/（整个目录可整体备份 / 删除）"]
     SQLITE[("kb.db — 元数据<br/>knowledge_bases + kb_documents<br/>（状态机 / chunk_count / 错误信息）")]
     MILVUS[("milvus.db — milvus-lite<br/>每库一个 collection")]
     UPLOADS["uploads/&lt;kb_id&gt;/&lt;doc_id&gt;&lt;ext&gt;<br/>上传原文"]

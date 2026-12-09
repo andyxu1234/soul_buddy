@@ -100,7 +100,7 @@ export function LangSmithPanel({ onToast }: Props) {
             <div className="ls-scope-row">
               <Icon name="shield" size={15} />
               <div>
-                <code>SoulAgent.run</code>
+                <code>LambdaAgent.run</code>
                 <span>每次运行的根 chain，串联该次请求的全部步骤</span>
               </div>
             </div>
@@ -124,9 +124,9 @@ export function LangSmithPanel({ onToast }: Props) {
         <div className="attu-info-card">
           <h3>如何开启</h3>
           <ol className="attu-steps">
-            <li>在 <code>.env</code>（或 <code>~/.soul_buddy/.env</code>）设置 <code>LANGSMITH_TRACING=true</code></li>
+            <li>在 <code>.env</code>（或 <code>~/.lambda_app/.env</code>）设置 <code>LANGSMITH_TRACING=true</code></li>
             <li>填写 <code>LANGSMITH_API_KEY</code>（在 LangSmith 设置页生成）</li>
-            <li>可选：<code>LANGSMITH_PROJECT</code> 指定项目名，默认 <code>soul-buddy</code></li>
+            <li>可选：<code>LANGSMITH_PROJECT</code> 指定项目名，默认 <code>lambda</code></li>
             <li>重启应用后本页状态变为「追踪中」，运行一次任务即可看到 trace</li>
           </ol>
         </div>

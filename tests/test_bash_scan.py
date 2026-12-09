@@ -1,5 +1,5 @@
 """Bash command path scanner — the second trust boundary (A06 / INV-9)."""
-from soul_buddy.permissions.bash_scan import scan_paths
+from lambda_app.permissions.bash_scan import scan_paths
 
 
 def test_path_inside_workspace_ok(workspace):

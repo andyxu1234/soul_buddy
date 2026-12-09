@@ -14,10 +14,10 @@ import base64
 import time
 from pathlib import Path
 
-from soul_buddy.providers.anthropic import _to_wire_messages as aw_wire
-from soul_buddy.providers.base import ModelTurn, file_ref_text, with_file_refs
-from soul_buddy.providers.offline import OfflineProvider
-from soul_buddy.providers.openai_chat import _to_wire_messages as oai_wire
+from lambda_app.providers.anthropic import _to_wire_messages as aw_wire
+from lambda_app.providers.base import ModelTurn, file_ref_text, with_file_refs
+from lambda_app.providers.offline import OfflineProvider
+from lambda_app.providers.openai_chat import _to_wire_messages as oai_wire
 
 TXT_B64 = base64.b64encode("<html><body>hi</body></html>".encode()).decode()
 

@@ -11,12 +11,12 @@ let watchdog: NodeJS.Timeout | null = null
 
 // Preload proactively asks for the sidecar base URL; reply with whatever we
 // have (even empty before bootstrap completes — it re-asks on load anyway).
-ipcMain.on('soul:request-config', (event) => {
-  event.reply('soul:config', { base: apiBase })
+ipcMain.on('lambda:request-config', (event) => {
+  event.reply('lambda:config', { base: apiBase })
 })
 
 function resolveStaticDir(): string {
-  const env = process.env.SOUL_STATIC_DIR || ''
+  const env = process.env.LAMBDA_STATIC_DIR || ''
   if (env && fs.existsSync(env)) return env
   // Packaged: renderer shipped as resources next to the exe.
   if (app.isPackaged) {
@@ -56,7 +56,7 @@ async function consumeBootstrap(port: number, token: string): Promise<void> {
 }
 
 // --- native helpers (renderer may never touch Node APIs) ------------------
-ipcMain.handle('soul:pick-directory', async () => {
+ipcMain.handle('lambda:pick-directory', async () => {
   if (!mainWindow) return null
   const res = await dialog.showOpenDialog(mainWindow, {
     properties: ['openDirectory', 'createDirectory'],
@@ -67,14 +67,14 @@ ipcMain.handle('soul:pick-directory', async () => {
 })
 
 // Reveal a file in Explorer/Finder without executing it.
-ipcMain.handle('soul:reveal-path', async (_e, target: string) => {
+ipcMain.handle('lambda:reveal-path', async (_e, target: string) => {
   if (!target || typeof target !== 'string') return false
   shell.showItemInFolder(target)
   return true
 })
 
 // Open a file with the OS default handler (used by artifact cards).
-ipcMain.handle('soul:open-path', async (_e, target: string) => {
+ipcMain.handle('lambda:open-path', async (_e, target: string) => {
   if (!target || typeof target !== 'string') return 'invalid'
   return shell.openPath(target)   // '' on success, else an error message
 })
@@ -87,7 +87,7 @@ function createWindow(): BrowserWindow {
     minHeight: 620,
     backgroundColor: '#ffffff',
     show: false,
-    icon: path.join(__dirname, '../renderer/SoulBuddy.png'),
+    icon: path.join(__dirname, '../renderer/Lambda.png'),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -99,7 +99,7 @@ function createWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => win.show())
   win.webContents.on('did-finish-load', () => {
-    win.webContents.send('soul:config', { base: apiBase })
+    win.webContents.send('lambda:config', { base: apiBase })
   })
   return win
 }
@@ -120,8 +120,8 @@ function startWatchdog(): void {
 async function bootstrap(): Promise<void> {
   // Dev mode: renderer is served by Vite (localhost:5173). Allow that origin on
   // the sidecar via CORS so the renderer's same cookie can be used cross-origin.
-  if (process.env.SOUL_DEV === '1' && !process.env.SOUL_DEV_CORS) {
-    process.env.SOUL_DEV_CORS = 'http://localhost:5173'
+  if (process.env.LAMBDA_DEV === '1' && !process.env.LAMBDA_DEV_CORS) {
+    process.env.LAMBDA_DEV_CORS = 'http://localhost:5173'
   }
 
   const port = await getFreePort()
@@ -138,8 +138,8 @@ async function bootstrap(): Promise<void> {
 
   mainWindow = createWindow()
 
-  if (!app.isPackaged && process.env.SOUL_DEV === '1') {
-    // Dev: renderer served by Vite; sidecar allows the dev origin via SOUL_DEV_CORS.
+  if (!app.isPackaged && process.env.LAMBDA_DEV === '1') {
+    // Dev: renderer served by Vite; sidecar allows the dev origin via LAMBDA_DEV_CORS.
     await mainWindow.loadURL('http://localhost:5173')
   } else {
     // Prod: same-origin React app served by the sidecar itself.

@@ -12,11 +12,11 @@ import base64
 import time
 from pathlib import Path
 
-from soul_buddy.providers.anthropic import _to_wire_messages as aw_wire
-from soul_buddy.providers.base import ModelTurn
-from soul_buddy.providers.offline import OfflineProvider
-from soul_buddy.providers.openai_chat import _to_wire_messages as oai_wire
-from soul_buddy.storage import SessionStore
+from lambda_app.providers.anthropic import _to_wire_messages as aw_wire
+from lambda_app.providers.base import ModelTurn
+from lambda_app.providers.offline import OfflineProvider
+from lambda_app.providers.openai_chat import _to_wire_messages as oai_wire
+from lambda_app.storage import SessionStore
 
 # 1x1 transparent PNG
 PNG_BYTES = base64.b64decode(
@@ -107,7 +107,7 @@ def test_openai_wire_text_only_model_degrades_to_note(tmp_path):
 
 
 def test_siliconflow_vision_detection():
-    from soul_buddy.providers.siliconflow import model_sees_images
+    from lambda_app.providers.siliconflow import model_sees_images
 
     assert not model_sees_images("Qwen/Qwen3-8B")
     assert not model_sees_images("deepseek-ai/DeepSeek-V3")
@@ -119,7 +119,7 @@ def test_siliconflow_vision_detection():
 
 
 def test_siliconflow_provider_flags_text_only_model():
-    from soul_buddy.providers.siliconflow import SiliconFlowProvider
+    from lambda_app.providers.siliconflow import SiliconFlowProvider
 
     text_only = SiliconFlowProvider(api_key="test", model="Qwen/Qwen3-8B")
     assert text_only.supports_images is False
@@ -182,9 +182,9 @@ def test_agent_loop_passes_refs_and_emits_metadata(make_agent):
 # at 运行中 with an empty chat. All built-in providers must accept both arities.
 
 def test_all_providers_initial_user_message_contract(tmp_path):
-    from soul_buddy.providers.anthropic import AnthropicProvider
-    from soul_buddy.providers.deepseek import DeepSeekProvider
-    from soul_buddy.providers.openai_chat import OpenAIChatProvider
+    from lambda_app.providers.anthropic import AnthropicProvider
+    from lambda_app.providers.deepseek import DeepSeekProvider
+    from lambda_app.providers.openai_chat import OpenAIChatProvider
 
     p = tmp_path / "a.png"
     p.write_bytes(PNG_BYTES)

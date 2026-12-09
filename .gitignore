@@ -6,8 +6,8 @@ __pycache__/
 .pytest_cache/
 
 # PyInstaller artifacts (work dirs only — the hand-written .spec files ARE committed)
-build/soul_sidecar/
-build/soul_spike/
+build/lambda_sidecar/
+build/lambda_spike/
 dist/
 
 # Local secrets (contains API keys — NEVER commit)
@@ -38,7 +38,7 @@ site/
 .run/
 .trae/
 .workbuddy/
-.soul_sandbox_home/
+.lambda_sandbox_home/
 build/mermaid.min.js
 .zcode/
 .claude/

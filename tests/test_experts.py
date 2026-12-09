@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from soul_buddy.experts import Expert, ExpertStore, expert_block
-from soul_buddy.permissions import AutoApproveGate
+from lambda_app.experts import Expert, ExpertStore, expert_block
+from lambda_app.permissions import AutoApproveGate
 
 
 # --- store 层语义 -----------------------------------------------------------

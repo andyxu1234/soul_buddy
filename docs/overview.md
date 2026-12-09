@@ -1,4 +1,4 @@
-# soul_buddy — P2 上下文层 完成报告
+# Lambda — P2 上下文层 完成报告
 
 ## 验证结果
 - **pytest：97 passed, 0 failed**（managed Python 3.13.12 + pytest + pytest-asyncio）
@@ -35,7 +35,7 @@
 
 ---
 
-# soul_buddy — P4 Electron 桌面壳 完成报告
+# Lambda — P4 Electron 桌面壳 完成报告
 
 ## 验证结果
 - **后端 pytest：97 passed, 0 failed**（P4 后端改动无回归）
@@ -48,15 +48,15 @@
 | 文件 | 改动 | 验收点 |
 |---|---|---|
 | `api/runtime.py` | 接收 shell 传入的 `bootstrap_token`（shell 拥有 token，不经 stdout） | A09：token 不出 main 进程 |
-| `api/main.py` | 新增 `--static-dir` → 末尾 `StaticFiles(html=True)` 挂 `/`；显式路由优先；`SOUL_DEV_CORS` 可选 | 同源托管 + dev CORS |
-| `api/__main__.py` | 解析 `--token`/`--static-dir`，经 `SOUL_BOOTSTRAP_TOKEN` env 传 Runtime | 不改 stdout 契约 |
+| `api/main.py` | 新增 `--static-dir` → 末尾 `StaticFiles(html=True)` 挂 `/`；显式路由优先；`LAMBDA_DEV_CORS` 可选 | 同源托管 + dev CORS |
+| `api/__main__.py` | 解析 `--token`/`--static-dir`，经 `LAMBDA_BOOTSTRAP_TOKEN` env 传 Runtime | 不改 stdout 契约 |
 
 ### Electron 主进程
-- `src/main/sidecar.ts`：选空闲端口 + `crypto` 生成一次性 token + `spawn python -m soul_buddy.api`（向上查找 `soul_buddy/api/__main__.py`）→ 等 `SOULBUDDY_READY`(B11) → 返回 handle。
+- `src/main/sidecar.ts`：选空闲端口 + `crypto` 生成一次性 token + `spawn python -m lambda_app.api`（向上查找 `lambda_app/api/__main__.py`）→ 等 `LAMBDA_READY`(B11) → 返回 handle。
 - `src/main/index.ts`：`GET /bootstrap` 拿 httpOnly cookie → 注入 `session.defaultSession.cookies` → `loadURL(127.0.0.1:port/)`；`before-quit`(A18) 先 `POST /api/v1/shutdown` 再 SIGTERM + 清理 `runtime.json`；5s health 看门狗。
 
 ### preload 安全桥（contextIsolated）
-- `src/preload/index.ts`：`window.soul.api.*` 仅暴露安全封装（fetch + `credentials:'include'`），不泄露 Node API；base URL 由 `ipcRenderer.on('soul:config')` 从 main 注入。
+- `src/preload/index.ts`：`window.lambda.api.*` 仅暴露安全封装（fetch + `credentials:'include'`），不泄露 Node API；base URL 由 `ipcRenderer.on('lambda:config')` 从 main 注入。
 
 ### React UI（中性深色 + teal 强调，无 AI 紫蓝渐变）
 - `App.tsx`：会话选择 + SSE 流（按 `event:` 类型分发、`sequence` 幂等去重、tool_call/tool_result 按 call_id 合并）+ 权限队列 + 错误提示。
@@ -73,7 +73,7 @@ spawn → READY → /bootstrap 拿 cookie → /api/v1/sessions 鉴权通过 → 
 ## P3 记忆 + SQLite（2026-09-08 完成）
 **目标**：跨会话记住偏好，用量可统计；SQLite 作为 JSONL 真相的派生索引。
 
-### 新增文件（`soul_buddy/memory/`）
+### 新增文件（`lambda_app/memory/`）
 - `db.py` — `MemoryDB`（SQLAlchemy 2.0 + WAL，单连接 + 锁）：sessions / usage / tool_stats / memory 四表；`upsert_session` / `record_usage` / `record_tool_stat` / `add_memory` / `get_all` / `recall`（按分数排序）/ `reconcile` / `rebuild_from_storage`。
 - `pricing.py` — `PRICING` 表 + `price(model,pt,ct)`，**未知模型返回 None**（A22 不编造成本）。
 - `user.py` / `workspace.py` / `cloud.py` — 三层记忆（B07 优先级 user>workspace>cloud）。
@@ -100,7 +100,7 @@ spawn → READY → /bootstrap 拿 cookie → /api/v1/sessions 鉴权通过 → 
 
 ### 新增模块
 - `skills/`：`Skill`/`SkillPermissions` 模型 + YAML frontmatter 解析（D1 权限校验）；`SkillRegistry` 懒加载（仅 frontmatter 常驻，命中 trigger 才读全文）；`load_skill` 工具接入 `ToolRegistry`；**D1 门**：技能清单只能收窄 harness 权限，绝不能扩权。
-- `mcp/`：`MCPPermissionGrant`（工具名必须 `mcp__` 命名空间 + `network` 门，无通配）；`MCPConnector`（trust→connect→discover→call，命名空间 `mcp__<conn>__<tool>`）；`ConnectorManager` 读 `~/.soul_buddy/mcp.json`；`bridge.py` 把 MCP 工具注册进 `ToolRegistry` 且经同一 permissions 门。
+- `mcp/`：`MCPPermissionGrant`（工具名必须 `mcp__` 命名空间 + `network` 门，无通配）；`MCPConnector`（trust→connect→discover→call，命名空间 `mcp__<conn>__<tool>`）；`ConnectorManager` 读 `~/.lambda_app/mcp.json`；`bridge.py` 把 MCP 工具注册进 `ToolRegistry` 且经同一 permissions 门。
 - `artifacts.py`：`ArtifactCard`（图标/分类/大小/primary）+ `artifacts_from_session`（从 transcript 派生，不另存）；`GET /api/v1/sessions/{id}/artifacts`；前端 `ArtifactCard.tsx` 在聊天中渲染产物。
 
 ### 流式输出（A05）
@@ -108,9 +108,9 @@ spawn → READY → /bootstrap 拿 cookie → /api/v1/sessions 鉴权通过 → 
 - agent 循环发 `assistant_delta` SSE（仅走总线，**不落 JSONL** —— 真相仍是最终整条消息）。
 
 ### 打包
-- `build/sidecar_entry.py` + `build/build_sidecar.py`：PyInstaller `--onefile` → `dist/soul_sidecar.exe`（**26.6MB**）。**A23 显式排除 tiktoken**（启发式分词，不依赖它）。
+- `build/sidecar_entry.py` + `build/build_sidecar.py`：PyInstaller `--onefile` → `dist/lambda_sidecar.exe`（**26.6MB**）。**A23 显式排除 tiktoken**（启发式分词，不依赖它）。
 - `desktop/package.json`：`build:sidecar` / `build:all` / `dist` 脚本 + electron-builder 配置（`extraResources` 打包 exe + renderer，`app.isPackaged` 时直启 exe）。
-- `desktop/src/main/sidecar.ts`：`app.isPackaged` 时用 `resources/sidecar/soul_sidecar.exe`，否则 `python -m soul_buddy.api`。
+- `desktop/src/main/sidecar.ts`：`app.isPackaged` 时用 `resources/sidecar/lambda_sidecar.exe`，否则 `python -m lambda_app.api`。
 
 ### 验证（全绿）
 - **pytest 122 passed（108 + 14 新 P5）**，无回归。

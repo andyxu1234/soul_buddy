@@ -1,14 +1,14 @@
 """逐步调试 Agent 主循环 —— 真实 provider 版。
 
 一个真实请求进去，后台到底发生了什么：用**真模型**（读 .env 里的 key）跑一次
-完整的 `SoulAgent.run()`，然后你可以在这个脚本里一步步单步跟。
+完整的 `LambdaAgent.run()`，然后你可以在这个脚本里一步步单步跟。
 
 与离线版的区别
 --------------
-* 不设 `SOUL_SKIP_DOTENV` → 正常加载 `.env`，于是 provider / API key 生效
-* 不设沙箱 `SOUL_BUDDY_HOME` → 用你真实的 `~/.soul_buddy`
+* 不设 `LAMBDA_SKIP_DOTENV` → 正常加载 `.env`，于是 provider / API key 生效
+* 不设沙箱 `LAMBDA_HOME` → 用你真实的 `~/.lambda_app`
   （会真实写入会话、transcript、审计、记忆，这正是"真实走循环"的要求）
-* provider 用 `select_provider(Settings.load())` → 按 `.env` 的 `SOUL_PROVIDER` 选
+* provider 用 `select_provider(Settings.load())` → 按 `.env` 的 `LAMBDA_PROVIDER` 选
 
 用法
 ----
@@ -19,9 +19,9 @@ IDE 里调试（推荐）：
     .venv\\Scripts\\python.exe script\\debug_agent_loop.py
 
 想让它跑得更"干净"时（可选，在 Run Configuration 的环境变量里设）：
-    SOUL_PROVIDER=deepseek      # 强制某个 provider
-    SOUL_OFFLINE_SCRIPT=        # 留空
-    SOUL_RUBRIC_MODE=advisory   # 打开 rubric 验收，顺带调那一支
+    LAMBDA_PROVIDER=deepseek      # 强制某个 provider
+    LAMBDA_OFFLINE_SCRIPT=        # 留空
+    LAMBDA_RUBRIC_MODE=advisory   # 打开 rubric 验收，顺带调那一支
 
 推荐断点（按执行顺序，行号见注释）
 --------------------------------
@@ -63,9 +63,9 @@ for _stream in (sys.stdout, sys.stderr):
 #
 #   STRIP_PROXY = True   -> 走直连（与 Electron 行为一致）
 #   STRIP_PROXY = False  -> 保留系统代理（前提是装了 socksio，即 HTTP_PROXY 可用）
-# 想用 http 代理而非 socks：把 SOUL_DEBUG_PROXY 设成 http://127.0.0.1:7890
+# 想用 http 代理而非 socks：把 LAMBDA_DEBUG_PROXY 设成 http://127.0.0.1:7890
 STRIP_PROXY = True
-SOUL_DEBUG_PROXY = os.environ.get("SOUL_DEBUG_PROXY", "")
+LAMBDA_DEBUG_PROXY = os.environ.get("LAMBDA_DEBUG_PROXY", "")
 
 
 def _configure_proxy() -> None:
@@ -79,19 +79,19 @@ def _configure_proxy() -> None:
         # httpx 还会读 trust_env 里的系统代理，靠下面这个把它关掉最稳。
         os.environ["HTTPX_NO_ENV_PROXY"] = "1"
         print("[proxy] 已剥离系统代理（NO_PROXY=*，直连）")
-    elif SOUL_DEBUG_PROXY:
+    elif LAMBDA_DEBUG_PROXY:
         for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
                   "http_proxy", "https_proxy", "all_proxy"):
-            os.environ[k] = SOUL_DEBUG_PROXY
+            os.environ[k] = LAMBDA_DEBUG_PROXY
         os.environ["NO_PROXY"] = "127.0.0.1,localhost"
         os.environ["no_proxy"] = "127.0.0.1,localhost"
-        print(f"[proxy] 使用显式代理 {SOUL_DEBUG_PROXY}")
+        print(f"[proxy] 使用显式代理 {LAMBDA_DEBUG_PROXY}")
 
 
 _configure_proxy()
 
 # 只决定"用哪个 provider / 哪个模型"，其余照你 .env 来。
-# 改成 "anthropic" / "openai-chat" 可切换；写成 None 则按 .env 的 SOUL_PROVIDER。
+# 改成 "anthropic" / "openai-chat" 可切换；写成 None 则按 .env 的 LAMBDA_PROVIDER。
 PROVIDER_OVERRIDE: str | None = "deepseek"
 MODEL_OVERRIDE: str | None = None      # None = 用 .env 里的模型名
 
@@ -104,18 +104,18 @@ SHOW_EVENTS = True
 
 # ---------------------------------------------------------------------------
 
-from soul_buddy import config                                    # noqa: E402
-from soul_buddy.agent import SoulAgent                           # noqa: E402
-from soul_buddy.audit import AuditLog                            # noqa: E402
-from soul_buddy.models import SessionRecord                      # noqa: E402
-from soul_buddy.permissions import (                              # noqa: E402
+from lambda_app import config                                    # noqa: E402
+from lambda_app.agent import LambdaAgent                           # noqa: E402
+from lambda_app.audit import AuditLog                            # noqa: E402
+from lambda_app.models import SessionRecord                      # noqa: E402
+from lambda_app.permissions import (                              # noqa: E402
     AutoApproveGate, PermissionPolicy, WorkspaceScope,
 )
-from soul_buddy.providers import select_provider                  # noqa: E402
-from soul_buddy.providers.offline import OfflineProvider          # noqa: E402
-from soul_buddy.rubric import RubricPolicy                        # noqa: E402
-from soul_buddy.storage import SessionStore                       # noqa: E402
-from soul_buddy.tools import build_default_registry                # noqa: E402
+from lambda_app.providers import select_provider                  # noqa: E402
+from lambda_app.providers.offline import OfflineProvider          # noqa: E402
+from lambda_app.rubric import RubricPolicy                        # noqa: E402
+from lambda_app.storage import SessionStore                       # noqa: E402
+from lambda_app.tools import build_default_registry                # noqa: E402
 
 
 class _ConsoleBus:
@@ -282,11 +282,11 @@ async def main() -> int:
     print(f"session      : {session.id}")
 
     bus = _ConsoleBus()
-    agent = SoulAgent(
+    agent = LambdaAgent(
         storage, build_default_registry(), bus, AuditLog(),
         provider,
         PermissionPolicy(WorkspaceScope(ws)),
-        rubric=RubricPolicy.from_config(),     # 跟随 .env 的 SOUL_RUBRIC_MODE
+        rubric=RubricPolicy.from_config(),     # 跟随 .env 的 LAMBDA_RUBRIC_MODE
     )
 
     # 权限：这里用 AutoApproveGate（自动放行 ASK）。

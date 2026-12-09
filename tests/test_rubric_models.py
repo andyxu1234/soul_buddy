@@ -15,15 +15,15 @@ import json
 
 import pytest
 
-from soul_buddy import config
-from soul_buddy.config import Settings
-from soul_buddy.permissions import AutoApproveGate
-from soul_buddy.providers import build_named_provider
-from soul_buddy.providers.base import ModelTurn, ProviderRequest, ToolCall
-from soul_buddy.providers.offline import OfflineProvider
-from soul_buddy.rubric.model import RubricReport
-from soul_buddy.rubric.policy import RubricPolicy
-from soul_buddy.rubric.reports import (
+from lambda_app import config
+from lambda_app.config import Settings
+from lambda_app.permissions import AutoApproveGate
+from lambda_app.providers import build_named_provider
+from lambda_app.providers.base import ModelTurn, ProviderRequest, ToolCall
+from lambda_app.providers.offline import OfflineProvider
+from lambda_app.rubric.model import RubricReport
+from lambda_app.rubric.policy import RubricPolicy
+from lambda_app.rubric.reports import (
     UNKNOWN_MODEL, model_counts, report_judge_model, report_model, summarise,
 )
 
@@ -63,7 +63,7 @@ def test_xiaomi_is_not_offered_as_a_session_model():
     keeping xiaomi out of it keeps "被评对象" and "裁判" separate — while
     ``build_named_provider`` (rubric's own path) still resolves it.
     """
-    from soul_buddy.providers import AVAILABLE_PROVIDERS
+    from lambda_app.providers import AVAILABLE_PROVIDERS
     assert "xiaomi" not in AVAILABLE_PROVIDERS
 
 
@@ -259,7 +259,7 @@ def test_xiaomi_judge_disables_thinking_and_it_reaches_the_wire(monkeypatch):
 def test_thinking_switch_is_opt_in_per_request(monkeypatch):
     """Providers without the switch, and requests that do not ask for it, are
     unchanged — ordinary session turns keep full reasoning."""
-    from soul_buddy.providers.base import Provider
+    from lambda_app.providers.base import Provider
 
     assert Provider.thinking_off_extra_body is None
     provider = build_named_provider(_xiaomi_settings(monkeypatch), "xiaomi")

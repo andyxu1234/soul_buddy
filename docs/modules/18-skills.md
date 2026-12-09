@@ -1,6 +1,6 @@
 # 18 · Skills（技能系统）
 
-> 代码包：`soul_buddy/skills/`
+> 代码包：`lambda_app/skills/`
 > 功能模块：M3 工具执行层（专题）｜阶段：P5｜风险：中
 > 关联：[09-tools.md](./09-tools.md)（工具执行层）· [06-agent.md](./06-agent.md)（主循环注入）· [08-permissions.md](./08-permissions.md)（权限治理）· [10-context.md](./10-context.md)（token 预算）
 > 关联条款：D1（技能只能「收窄」权限）· INV-5（tool_use/tool_result 成对）
@@ -91,7 +91,7 @@ permissions:
 
 ### 3.3 解析实现
 
-```129:146:soul_buddy/skills/model.py
+```129:146:lambda_app/skills/model.py
 def parse_frontmatter(text: str) -> tuple[dict, str]:
     """Split YAML frontmatter from body. Returns (frontmatter_dict, body)."""
     if not text.startswith("---"):
@@ -128,7 +128,7 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
 
 skills 不走 `ContextLayer` 的 `PromptPlanner.register(priority=...)` 段机制，而是**在 planner 组装完之后手动字符串拼接**（`agent.py:671-680`）：
 
-```671:680:soul_buddy/agent.py
+```671:680:lambda_app/agent.py
         if self.skills is not None:
             index = self.skills.index_block() or ""
             loaded = self.skills.loaded_block() or ""
@@ -156,7 +156,7 @@ role / memory / durable …（planner 段）
 
 ### 4.2 索引块格式
 
-```66:72:soul_buddy/skills/registry.py
+```66:72:lambda_app/skills/registry.py
     def index_block(self) -> str:
         """Compact index for the system prompt (empty when no skills)."""
         if not self.index:
@@ -208,7 +208,7 @@ def full_block(self) -> str:
 
 ### 5.1 `load_skill` 工具
 
-```11:32:soul_buddy/skills/tool.py
+```11:32:lambda_app/skills/tool.py
 SKILL_TOOL_SPEC = {
     "name": "load_skill",
     "description": ("Load a skill's full instructions by title. Use when a task "
@@ -237,7 +237,7 @@ def run_load_skill(args: dict, ctx) -> ToolResult:
 
 ### 5.2 加载逻辑
 
-```87:104:soul_buddy/skills/registry.py
+```87:104:lambda_app/skills/registry.py
     def load(self, title: str) -> str:
         """Load a skill's full body. Returns the content or an error message."""
         skill = self.index.get(title)
@@ -271,7 +271,7 @@ def run_load_skill(args: dict, ctx) -> ToolResult:
 
 ### 5.3 加载成功后的 SSE 事件
 
-```493:498:soul_buddy/soul_buddy/agent.py
+```493:498:lambda_app/lambda_app/agent.py
         if self.skills is not None and call.name == "load_skill":
             # surface freshly loaded skill content as a dedicated event
             await self._aemit(session, EventType.SKILL_LOADED, {
@@ -326,7 +326,7 @@ flowchart TD
 
 `agent.py:125-132`，**在 system prompt 组装之前**执行：
 
-```125:132:soul_buddy/soul_buddy/agent.py
+```125:132:lambda_app/lambda_app/agent.py
         # P5: auto-load a skill whose read_when trigger matches the request,
         # BEFORE the system prompt is assembled so its body is in context.
         if self.skills is not None:
@@ -374,7 +374,7 @@ def match(self, user_input: str) -> str | None:
 
 ### 6.4 `refresh()` 保留已加载状态
 
-```51:63:soul_buddy/skills/registry.py
+```51:63:lambda_app/skills/registry.py
     def refresh(self) -> None:
         """Re-scan frontmatter (cheap) and rebuild the index."""
         merged = _scan_dir(self.user_dir) if self.user_dir else {}
@@ -398,15 +398,15 @@ def match(self, user_input: str) -> str | None:
 
 ```mermaid
 flowchart LR
-    U["user<br/>~/.soul_buddy/skills/&lt;name&gt;/SKILL.md"] --> M["merged dict"]
-    P["project<br/>{workspace}/.soul_buddy/skills/&lt;name&gt;/SKILL.md"] --> M
+    U["user<br/>~/.lambda_app/skills/&lt;name&gt;/SKILL.md"] --> M["merged dict"]
+    P["project<br/>{workspace}/.lambda_app/skills/&lt;name&gt;/SKILL.md"] --> M
     M -- "project 后 update，同名覆盖" --> R["index: title -> Skill"]
 ```
 
 | 层级 | 路径 | 常量 | 用途 |
 |---|---|---|---|
-| user | `~/.soul_buddy/skills/*/SKILL.md` | `SKILLS_DIR`（`config.py:96` = `HOME / "skills"`） | 个人、跨项目复用 |
-| project | `{workspace_root}/.soul_buddy/skills/*/SKILL.md` | `project_dir` 属性（`registry.py:45-49`） | 随仓库走的项目专属技能 |
+| user | `~/.lambda_app/skills/*/SKILL.md` | `SKILLS_DIR`（`config.py:96` = `HOME / "skills"`） | 个人、跨项目复用 |
+| project | `{workspace_root}/.lambda_app/skills/*/SKILL.md` | `project_dir` 属性（`registry.py:45-49`） | 随仓库走的项目专属技能 |
 
 - **project 覆盖 user**（`registry.py:55` 的 `merged.update(...)`，后写胜出），同名时项目级生效。
 - 扫描用 `sorted(glob(f"*/SKILL.md"))`——**必须放在同名子目录里**，`skills/foo.md` 不会被发现。
@@ -434,7 +434,7 @@ skill manifest（permissions.tools / read_paths / write_paths）
 
 ### 8.2 判定实现
 
-```126:153:soul_buddy/skills/registry.py
+```126:153:lambda_app/skills/registry.py
 def authorize_skill_tool(tool: str, path: str | None,
                          skill: Skill | None, harness_allows: bool) -> tuple[bool, str]:
     """D1 — authorize a tool call made while a skill is active.
@@ -475,7 +475,7 @@ def authorize_skill_tool(tool: str, path: str | None,
 
 ### 8.3 调用点：多技能取「或」
 
-```501:515:soul_buddy/soul_buddy/agent.py
+```501:515:lambda_app/lambda_app/agent.py
     def _skill_authorize(self, call: ToolCall) -> tuple[bool, str]:
         """P5/D1: enforce the loaded skills' declarative manifest."""
         if self.skills is None:
@@ -516,13 +516,13 @@ def authorize_skill_tool(tool: str, path: str | None,
 
 | 项 | 值 | 位置 |
 |---|---|---|
-| `SKILLS_DIR` | `~/.soul_buddy/skills` | `config.py:96` |
-| project 目录 | `{workspace}/.soul_buddy/skills` | `registry.py:45-49` |
+| `SKILLS_DIR` | `~/.lambda_app/skills` | `config.py:96` |
+| project 目录 | `{workspace}/.lambda_app/skills` | `registry.py:45-49` |
 | 文件名 | `SKILL.md`（大写，固定） | `registry.py:20` |
 | 每会话实例 | 每次 `build_agent()` 新建一个 `SkillRegistry` | `api/runtime.py:330-332` |
 
-```330:332:soul_buddy/api/runtime.py
-        # P5: skills — user-level (~/.soul_buddy/skills) + project-level
+```330:332:lambda_app/api/runtime.py
+        # P5: skills — user-level (~/.lambda_app/skills) + project-level
         skills = SkillRegistry(workspace_root=session.workspace_root,
                                user_dir=SKILLS_DIR)
 ```
@@ -541,7 +541,7 @@ def authorize_skill_tool(tool: str, path: str | None,
 | `MessageList.tsx:170-175` | `skill_loaded` 事件 → 对话流提示行「已加载技能：x（自动匹配）」 |
 | `api.ts:250-258` | SSE 订阅类型列表中包含 `skill_loaded` |
 | `types.ts:16` | `'skill_loaded'` 加入 `EventType` 联合类型 |
-| `SkillsPanel` 空态文案 | 「将 SKILL.md 放入 `~/.soul_buddy/skills/` 或项目 `.soul_buddy/skills/` 目录」 |
+| `SkillsPanel` 空态文案 | 「将 SKILL.md 放入 `~/.lambda_app/skills/` 或项目 `.lambda_app/skills/` 目录」 |
 
 `GET /api/v1/skills?workspace_root=...` 返回：
 

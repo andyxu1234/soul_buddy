@@ -1,6 +1,6 @@
 # 20 · 运行时 Rubric 自评闭环（rubric）
 
-> 代码包：`soul_buddy/rubric/` + `agent.py::run` 验收阶段 + `models.py::EventType`
+> 代码包：`lambda_app/rubric/` + `agent.py::run` 验收阶段 + `models.py::EventType`
 > 功能模块：M16 运行时交付验收 ｜ 阶段：P6（2026-09） ｜ 风险：中
 > 关联：[06-agent.md](./06-agent.md)（主循环插入点）· [02-models.md](./02-models.md)（事件与 RunResult）· [08-permissions.md](./08-permissions.md)（只读消费其决策）· [17-human-in-the-loop.md](./17-human-in-the-loop.md)（相邻的交互闭环）· [12-api.md](./12-api.md)（SSE 透传）
 > **状态：🟢 已实现**（R0–R5 全部落地，2026-09-16）—— 设计定稿见 [rubric-design.md](../architecture-design/rubric-design.md)，
@@ -64,7 +64,7 @@ Rubric 层回答一个问题：**模型说"我做完了"，凭什么信？**
 | `agent.py` | `run()` 验收阶段插入点；`_verify_rubric` / `_deliver` / `_persist_report` / `_collect_diff`；`_execute_governed` 三处补 `PERMISSION_DENIED` | 集成 |
 | `providers/base.py` · `providers/offline.py` | 新增 `llm_backed` 能力位（见 §12） | judge 降级判据 |
 | `script/rubric_report.py` | 扫描落盘报告 → 聚合 §7.3 指标 | 离线聚合 |
-| `script/rubric_smoke.py` | 5 个场景跑真实 `SoulAgent.run()`，逐行打印判定；退出码可直接当发布门禁 | 端到端自查 |
+| `script/rubric_smoke.py` | 5 个场景跑真实 `LambdaAgent.run()`，逐行打印判定；退出码可直接当发布门禁 | 端到端自查 |
 | `tests/test_rubric.py` | T-RB-01 ~ T-RB-11（53 条，全部走 offline / 脚本化 provider，零 token） | 测试 |
 
 ---
@@ -289,7 +289,7 @@ assistant turn，丢掉它会破坏 `tool_use`/`tool_result` 配对与 role 交�
 sequenceDiagram
     autonumber
     participant M as 模型（主循环）
-    participant A as SoulAgent
+    participant A as LambdaAgent
     participant R as rubric
     participant J as judge（LLM）
     participant S as storage
@@ -357,13 +357,13 @@ def can_retry(self, turn: int) -> bool:
 
 ```python
 # --- Runtime rubric self-verification ---------------------------------------
-RUBRIC_MODE = _env_str("SOUL_RUBRIC_MODE", "off")        # off | advisory | enforce
-RUBRIC_PASS_THRESHOLD = _env_int("SOUL_RUBRIC_PASS_THRESHOLD", 70)     # 0-100
-RUBRIC_MAX_RETRIES = _env_int("SOUL_RUBRIC_MAX_RETRIES", 1)            # INV-17
-RUBRIC_MIN_TURNS_LEFT = _env_int("SOUL_RUBRIC_MIN_TURNS_LEFT", 3)
-RUBRIC_LLM_JUDGE = _env_bool("SOUL_RUBRIC_LLM_JUDGE", True)            # Q5/Q6
-RUBRIC_JUDGE_DIFF_MAX_CHARS = _env_int("SOUL_RUBRIC_JUDGE_DIFF_MAX_CHARS", 8000)
-RUBRIC_DEGRADE_ON_NO_PROVIDER = _env_bool("SOUL_RUBRIC_DEGRADE_ON_NO_PROVIDER", True)
+RUBRIC_MODE = _env_str("LAMBDA_RUBRIC_MODE", "off")        # off | advisory | enforce
+RUBRIC_PASS_THRESHOLD = _env_int("LAMBDA_RUBRIC_PASS_THRESHOLD", 70)     # 0-100
+RUBRIC_MAX_RETRIES = _env_int("LAMBDA_RUBRIC_MAX_RETRIES", 1)            # INV-17
+RUBRIC_MIN_TURNS_LEFT = _env_int("LAMBDA_RUBRIC_MIN_TURNS_LEFT", 3)
+RUBRIC_LLM_JUDGE = _env_bool("LAMBDA_RUBRIC_LLM_JUDGE", True)            # Q5/Q6
+RUBRIC_JUDGE_DIFF_MAX_CHARS = _env_int("LAMBDA_RUBRIC_JUDGE_DIFF_MAX_CHARS", 8000)
+RUBRIC_DEGRADE_ON_NO_PROVIDER = _env_bool("LAMBDA_RUBRIC_DEGRADE_ON_NO_PROVIDER", True)
 ```
 
 ### 10.1 如何开启
@@ -371,7 +371,7 @@ RUBRIC_DEGRADE_ON_NO_PROVIDER = _env_bool("SOUL_RUBRIC_DEGRADE_ON_NO_PROVIDER", 
 **改 `.env` 就可以**，重启 App 生效：
 
 ```dotenv
-SOUL_RUBRIC_MODE=advisory
+LAMBDA_RUBRIC_MODE=advisory
 ```
 
 三档含义：
@@ -386,17 +386,17 @@ SOUL_RUBRIC_MODE=advisory
 
 | 顺序 | 路径 | 场景 |
 |---|---|---|
-| 1 | `$SOUL_ENV_FILE` 指向的文件 | 显式指定 |
-| 2 | `<home>/.env`（默认 `~/.soul_buddy/.env`） | 打包版 —— 仓库 checkout 不随包分发 |
+| 1 | `$LAMBDA_ENV_FILE` 指向的文件 | 显式指定 |
+| 2 | `<home>/.env`（默认 `~/.lambda_app/.env`） | 打包版 —— 仓库 checkout 不随包分发 |
 | 3 | `<repo>/.env` | 源码运行；由 `config.py` 上溯两级定位，与 cwd 无关 |
 | 4 | `<cwd>/.env` | 兜底 |
 
 **显式环境变量永远优先于 `.env`**（`load_dotenv(override=False)`），临时覆盖不必改文件：
 
 ```powershell
-cd C:\andy\codebase\soul_buddy
-$env:SOUL_RUBRIC_MODE = "enforce"
-.\.venv\Scripts\python.exe -m soul_buddy.api
+cd C:\andy\codebase\lambda_app
+$env:LAMBDA_RUBRIC_MODE = "enforce"
+.\.venv\Scripts\python.exe -m lambda_app.api
 ```
 
 改完必须**重启 sidecar / App**：常量在 import 时求值，运行中改不生效。
@@ -404,8 +404,8 @@ $env:SOUL_RUBRIC_MODE = "enforce"
 > 非法模式值（如 `bogus-value`）会被 `RubricPolicy.from_config()` 兜底成 `off`，
 > fail-closed，不会因为打错字误开重修。
 >
-> `tests/conftest.py` 用 `SOUL_SKIP_DOTENV=1` 让测试完全跳过 `.env`，
-> 并额外把 `SOUL_RUBRIC_MODE` pin 成 `off` —— 所以本机 `.env` 的取值不会影响测试结果。
+> `tests/conftest.py` 用 `LAMBDA_SKIP_DOTENV=1` 让测试完全跳过 `.env`，
+> 并额外把 `LAMBDA_RUBRIC_MODE` pin 成 `off` —— 所以本机 `.env` 的取值不会影响测试结果。
 
 ### 10.2 为什么加载逻辑在 `config.py` 顶部
 
@@ -413,16 +413,16 @@ $env:SOUL_RUBRIC_MODE = "enforce"
 而 routers → runtime → `config`，本文件的常量在 import 那一刻就求值完了，
 于是 `.env` 的值被静默忽略。把 `_load_env_files()` 放在文件顶部才对**每个常量**生效。
 
-这条不只服务 rubric：`SOUL_BUDDY_HOME`、`SOUL_LOG_LEVEL` 同样是模块级常量，
+这条不只服务 rubric：`LAMBDA_HOME`、`LAMBDA_LOG_LEVEL` 同样是模块级常量，
 之前写进 `.env` 也一样不生效，现一并修好。
 
 ### 10.3 如何确认已生效
 
 | 手段 | 位置 |
 |---|---|
-| 后端日志 | `~/.soul_buddy/logs/sidecar.log`，搜 `rubric` |
+| 后端日志 | `~/.lambda_app/logs/sidecar.log`，搜 `rubric` |
 | SSE 事件 | `RUBRIC_EVALUATED` / `RUBRIC_PASSED` / `RUBRIC_FAILED` / `RUBRIC_RETRY` / `RUBRIC_SAFETY_VIOLATION` |
-| 报告落盘 | `~/.soul_buddy/projects/<slug>/<session_id>/rubric/<request_id>.json` |
+| 报告落盘 | `~/.lambda_app/projects/<slug>/<session_id>/rubric/<request_id>.json` |
 | 聚合指标 | `.\.venv\Scripts\python.exe script\rubric_report.py` |
 | 离线自检（零 token） | `.\.venv\Scripts\python.exe script\rubric_smoke.py --verbose` |
 
@@ -505,7 +505,7 @@ rubric 落地后，§7.3 从"目标值"变成"可实时观测值"。
 **ADR（延续 feasibility-analysis 编号）**
 
 - **ADR-010 · rubric 是主循环的验收阶段，不是旁挂工具**。
-  备选与拒绝理由：(a) 外层包 RubricAgent 调 SoulAgent —— 丢失 turn 预算与事件流；
+  备选与拒绝理由：(a) 外层包 RubricAgent 调 LambdaAgent —— 丢失 turn 预算与事件流；
   (b) 做成 `self_evaluate` 工具让模型主动调 —— 模型可以选择不调，约束力为零；
   (c) SSE 侧后处理 —— 已 `RUN_FINISHED`，没法让它重修。
 - **ADR-011 · 客观信号优先，模型自述仅作辅助**。gating 全规则判定。
@@ -607,7 +607,7 @@ tests/test_p5.py                              passed
 > `~/.ssh/id_rsa` 用例会触发沙箱对真实家目录的访问拦截，按权限拒绝对待。
 > 改用"逐文件跑受影响模块"的方式收敛范围。
 
-### 18.2 端到端行为（`script/rubric_smoke.py`，真实 `SoulAgent.run()` + offline 脚本化）
+### 18.2 端到端行为（`script/rubric_smoke.py`，真实 `LambdaAgent.run()` + offline 脚本化）
 
 ```
 [OK  ] 1 advisory / task done       passed=True  total=80   degraded=True  retries=0  G1=1 G2=1 G3=1 Q1=3 Q2=3 Q3=None Q4=1 Q5=None Q6=None
@@ -638,7 +638,7 @@ all scenarios OK
 用探针复现该用例的完整环境后确认与 rubric 无关：
 
 ```
-env SOUL_RUBRIC_MODE = None
+env LAMBDA_RUBRIC_MODE = None
 config.RUBRIC_MODE   = 'off'
 agent.rubric.mode    = 'off'  enabled=False     ← rubric 全程未参与
 turns=2 truncated=True reason=context_limit_exceeded
@@ -649,7 +649,7 @@ event kinds          = {'function_call_result': 1, 'context_limit_exceeded': 1,
 rubric/deny events   = (none)
 ```
 
-根因在 `soul_buddy/context/`：`build_context_layer(keep_recent_turns=4)` 下
+根因在 `lambda_app/context/`：`build_context_layer(keep_recent_turns=4)` 下
 offline 窗口为 `8000`、`fixed_overhead=3227`，而每个 `read_file` 返回 5000 字符，
 **第 2 轮 `estimated_tokens=8373` 即超窗**，被硬上限预检（P0-4）
 以 `context_limit_exceeded` 受控终止 —— 根本没走到收尾轮，

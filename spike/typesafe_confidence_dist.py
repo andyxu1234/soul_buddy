@@ -15,11 +15,11 @@ import sys
 import urllib.error
 import urllib.request
 
-sys.path.insert(0, r"C:\andy\codebase\soul_buddy")
+sys.path.insert(0, r"C:\andy\codebase\lambda_app")
 
-from soul_buddy.rubric.judge import _materials  # noqa: E402
-from soul_buddy.rubric.model import RunSignals  # noqa: E402
-from soul_buddy.rubric import typesafe  # noqa: E402
+from lambda_app.rubric.judge import _materials  # noqa: E402
+from lambda_app.rubric.model import RunSignals  # noqa: E402
+from lambda_app.rubric import typesafe  # noqa: E402
 
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
 REPEATS = 6
@@ -85,4 +85,4 @@ for label, sig in (("VAGUE", VAGUE), ("CLEAN", CLEAN)):
 text = "\n".join(out)
 print(text)
 from pathlib import Path  # noqa: E402
-Path(r"C:\andy\codebase\soul_buddy\.dist_out.txt").write_text(text, encoding="utf-8")
+Path(r"C:\andy\codebase\lambda_app\.dist_out.txt").write_text(text, encoding="utf-8")

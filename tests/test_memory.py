@@ -1,7 +1,7 @@
 """P3 tests — three-tier memory recall, A02 prompt segment, A20 reconcile,
 A22 usage accounting (TC-M8-001..008, TC-M6-007, BR-16/A22).
 
-All tests are offline (no API key). State under a temp SOUL_BUDDY_HOME via the
+All tests are offline (no API key). State under a temp LAMBDA_HOME via the
 shared conftest fixture; the SQLite index is pointed at a per-test tmp_path.
 """
 from __future__ import annotations
@@ -9,23 +9,23 @@ from __future__ import annotations
 import pytest
 from pathlib import Path
 
-from soul_buddy.agent import SoulAgent
-from soul_buddy.audit import AuditLog
-from soul_buddy.context import build_context_layer
-from soul_buddy.memory import MemoryDB, MemoryManager, price
-from soul_buddy.memory.db import SessionRow
-from soul_buddy.models import SessionRecord
-from soul_buddy.permissions import (
+from lambda_app.agent import LambdaAgent
+from lambda_app.audit import AuditLog
+from lambda_app.context import build_context_layer
+from lambda_app.memory import MemoryDB, MemoryManager, price
+from lambda_app.memory.db import SessionRow
+from lambda_app.models import SessionRecord
+from lambda_app.permissions import (
     AutoApproveGate, PermissionPolicy, WorkspaceScope,
 )
-from soul_buddy.providers.base import ModelTurn, Provider, ProviderRequest, ToolCall
-from soul_buddy.providers.offline import OfflineProvider
-from soul_buddy.storage import SessionStore
-from soul_buddy.tools import build_default_registry
+from lambda_app.providers.base import ModelTurn, Provider, ProviderRequest, ToolCall
+from lambda_app.providers.offline import OfflineProvider
+from lambda_app.storage import SessionStore
+from lambda_app.tools import build_default_registry
 
 
 def _manager(tmp_path: Path) -> MemoryManager:
-    db = MemoryDB(tmp_path / "soulbuddy.db")
+    db = MemoryDB(tmp_path / "lambda.db")
     return MemoryManager(db, on_event=lambda n, d: None)
 
 
@@ -80,7 +80,7 @@ def test_cloud_recall_ranking():
 # ---------------------------------------------------------------------------
 def test_conflict_priority_not_in_dropped(tmp_path, workspace):
     events: list = []
-    mgr = MemoryManager(MemoryDB(tmp_path / "soulbuddy.db"),
+    mgr = MemoryManager(MemoryDB(tmp_path / "lambda.db"),
                        on_event=lambda n, d: events.append((n, d)))
     mgr.user.add("reply_style", "concise")                       # wins
     mgr.workspace.add(str(workspace), "reply_style", "verbose")  # loses
@@ -184,7 +184,7 @@ def test_pref_survives_restart(tmp_path, workspace):
     mgr1 = _manager(tmp_path)
     mgr1.user.add("lang", "python")
     # simulate restart: brand-new MemoryDB/Manager on the same file
-    mgr2 = MemoryManager(MemoryDB(tmp_path / "soulbuddy.db"))
+    mgr2 = MemoryManager(MemoryDB(tmp_path / "lambda.db"))
     recalled = [i for i in mgr2.user.all() if i.key == "lang"]
     assert recalled and recalled[0].value == "python"
 
@@ -194,7 +194,7 @@ def test_pref_survives_restart(tmp_path, workspace):
 # ---------------------------------------------------------------------------
 def test_reconcile_ok_then_drift_then_rebuild(workspace, tmp_path):
     storage = SessionStore()
-    db = MemoryDB(tmp_path / "soulbuddy.db")
+    db = MemoryDB(tmp_path / "lambda.db")
     # baseline: index rebuilt from JSONL -> consistent
     db.rebuild_from_storage(storage)
     ok, missing = db.reconcile(storage)
@@ -211,8 +211,8 @@ def test_reconcile_ok_then_drift_then_rebuild(workspace, tmp_path):
 
 async def test_runtime_health_degraded_on_drift(workspace, tmp_path):
     # A fresh, isolated HOME so no cross-test session leakage.
-    from soul_buddy.api.runtime import Runtime
-    from soul_buddy.api.routers.health import health
+    from lambda_app.api.runtime import Runtime
+    from lambda_app.api.routers.health import health
 
     rt = Runtime()
     # clean baseline
@@ -247,7 +247,7 @@ def _build_agent(workspace: Path, provider, memory_manager: MemoryManager):
     session = _session(workspace)
     storage.save_session(session)        # give append_event a home
     registry = build_default_registry()
-    agent = SoulAgent(storage, registry, _EventsStub(), audit, provider, policy,
+    agent = LambdaAgent(storage, registry, _EventsStub(), audit, provider, policy,
                       memory=memory_manager)
     return agent, session
 
@@ -258,12 +258,12 @@ class _EventsStub:
 
 
 # ---------------------------------------------------------------------------
-# default db file renamed memory.db -> soulbuddy.db (legacy file migrated)
+# default db file renamed memory.db -> lambda.db (legacy file migrated)
 # ---------------------------------------------------------------------------
 def _clear_home_dbs():
-    from soul_buddy.config import HOME
+    from lambda_app.config import HOME
     for suffix in ("", "-wal", "-shm"):
-        for stem in ("soulbuddy.db", "memory.db"):
+        for stem in ("lambda.db", "memory.db"):
             p = Path(str(HOME / stem) + suffix)
             if p.exists():
                 p.unlink()
@@ -272,7 +272,7 @@ def _clear_home_dbs():
 def test_default_db_migrated_from_memory_db():
     import sqlite3
 
-    from soul_buddy.config import HOME
+    from lambda_app.config import HOME
 
     _clear_home_dbs()
 
@@ -287,24 +287,24 @@ def test_default_db_migrated_from_memory_db():
         Path(str(HOME / "memory.db") + suffix).write_bytes(b"")
 
     db = MemoryDB()                        # default path migrates the trio
-    assert db.path == HOME / "soulbuddy.db"
-    assert (HOME / "soulbuddy.db").exists()
+    assert db.path == HOME / "lambda.db"
+    assert (HOME / "lambda.db").exists()
     assert not any(Path(str(HOME / "memory.db") + s).exists()
                    for s in ("", "-wal", "-shm"))
-    conn = sqlite3.connect(HOME / "soulbuddy.db")
+    conn = sqlite3.connect(HOME / "lambda.db")
     rows = conn.execute(
         "SELECT value FROM memory WHERE key = 'name'").fetchall()
     conn.close()
     assert rows == [("andy",)]
 
     db2 = MemoryDB()
-    assert db2.path == HOME / "soulbuddy.db"   # reopening is a no-op
+    assert db2.path == HOME / "lambda.db"   # reopening is a no-op
     db.engine.dispose()
     db2.engine.dispose()                       # release files for other tests
 
 
 def test_default_db_migration_blocked_falls_back_to_legacy(monkeypatch):
-    from soul_buddy.config import HOME
+    from lambda_app.config import HOME
 
     _clear_home_dbs()
     MemoryDB(HOME / "memory.db").engine.dispose()    # legacy file with schema
@@ -319,5 +319,5 @@ def test_default_db_migration_blocked_falls_back_to_legacy(monkeypatch):
 
     monkeypatch.undo()
     db2 = MemoryDB()                       # unlocked -> migration completes
-    assert db2.path == HOME / "soulbuddy.db"
+    assert db2.path == HOME / "lambda.db"
     db2.engine.dispose()

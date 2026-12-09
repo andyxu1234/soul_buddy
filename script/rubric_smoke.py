@@ -1,7 +1,7 @@
 """End-to-end smoke check for the runtime rubric (P6 / M16).
 
 Unlike ``tests/test_rubric.py`` (which unit-tests the layers and asserts on
-individual outcomes), this drives a real ``SoulAgent.run()`` through five
+individual outcomes), this drives a real ``LambdaAgent.run()`` through five
 scenarios and prints one line per scenario, so a human can see the whole loop —
 scoring, gating, retry, judge, persistence — actually working end to end.
 
@@ -29,22 +29,22 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "script"))
 
-# The agent's config module reads SOUL_BUDDY_HOME at import time, so the
-# sandbox home has to be in place before anything under soul_buddy is imported.
+# The agent's config module reads LAMBDA_HOME at import time, so the
+# sandbox home has to be in place before anything under lambda_app is imported.
 _HOME = Path(tempfile.mkdtemp(prefix="sb_rubric_smoke_"))
-os.environ["SOUL_BUDDY_HOME"] = str(_HOME)
+os.environ["LAMBDA_HOME"] = str(_HOME)
 
-from soul_buddy.agent import SoulAgent  # noqa: E402
-from soul_buddy.audit import AuditLog  # noqa: E402
-from soul_buddy.models import SessionRecord  # noqa: E402
-from soul_buddy.permissions import (  # noqa: E402
+from lambda_app.agent import LambdaAgent  # noqa: E402
+from lambda_app.audit import AuditLog  # noqa: E402
+from lambda_app.models import SessionRecord  # noqa: E402
+from lambda_app.permissions import (  # noqa: E402
     AutoApproveGate, PermissionPolicy, WorkspaceScope,
 )
-from soul_buddy.providers.base import ModelTurn, ToolCall  # noqa: E402
-from soul_buddy.providers.offline import OfflineProvider  # noqa: E402
-from soul_buddy.rubric import RubricPolicy  # noqa: E402
-from soul_buddy.storage import SessionStore  # noqa: E402
-from soul_buddy.tools import build_default_registry  # noqa: E402
+from lambda_app.providers.base import ModelTurn, ToolCall  # noqa: E402
+from lambda_app.providers.offline import OfflineProvider  # noqa: E402
+from lambda_app.rubric import RubricPolicy  # noqa: E402
+from lambda_app.storage import SessionStore  # noqa: E402
+from lambda_app.tools import build_default_registry  # noqa: E402
 
 import rubric_report  # noqa: E402
 
@@ -89,7 +89,7 @@ async def _run(ws: Path, task: str, script: list, *, mode: str,
     storage.save_session(session)
     provider = provider_cls()
     provider.set_script(script)
-    agent = SoulAgent(storage, build_default_registry(), _NoopBus(), AuditLog(),
+    agent = LambdaAgent(storage, build_default_registry(), _NoopBus(), AuditLog(),
                       provider, PermissionPolicy(WorkspaceScope(ws)),
                       rubric=RubricPolicy(mode=mode))
     return await agent.run(session, task, AutoApproveGate())

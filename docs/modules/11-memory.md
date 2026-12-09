@@ -1,6 +1,6 @@
 # 11 · 记忆层
 
-> 代码包：`soul_buddy/memory/`（核心：`db.py` + `manager.py` + `user.py` + `workspace.py` + `cloud.py` + `projections.py`）
+> 代码包：`lambda_app/memory/`（核心：`db.py` + `manager.py` + `user.py` + `workspace.py` + `cloud.py` + `projections.py`）
 > 功能模块：M8 记忆层 ｜ 阶段：P3 ｜ 风险：低
 > **状态：🟢 已实现（P0–P5 全部交付，2026-09）** —— 本文档以当前代码为准，描述三层记忆的存储、读写时机、注入方式与生命周期。
 

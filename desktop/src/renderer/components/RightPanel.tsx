@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Artifact, SoulEvent } from '../types'
+import type { Artifact, LambdaEvent } from '../types'
 import { Icon, type IconName } from './Icon'
 import { Markdown } from './Markdown'
 import { native, api } from '../api'
@@ -7,7 +7,7 @@ import { native, api } from '../api'
 interface Props {
   session: { workspace_root: string; provider: string; id: string }
   artifacts: Artifact[]
-  events: SoulEvent[]
+  events: LambdaEvent[]
   onClose: () => void
   onToast: (msg: string, tone?: 'ok' | 'err' | 'info') => void
   /** External request to open a specific artifact (e.g. from present_files) */

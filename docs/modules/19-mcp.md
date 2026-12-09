@@ -1,6 +1,6 @@
 # 19 · MCP 连接器（mcp）
 
-> 代码包：`soul_buddy/mcp/` + `api/routers/mcp.py` + `agent.py::_mcp_block`
+> 代码包：`lambda_app/mcp/` + `api/routers/mcp.py` + `agent.py::_mcp_block`
 > 功能模块：M15 MCP 外部工具接入 ｜ 阶段：P5（2026-09） ｜ 风险：中
 > 关联：[18-skills.md](./18-skills.md)（Skills 系统，同为扩展机制）· [09-tools.md](./09-tools.md)（工具注册表）· [08-permissions.md](./08-permissions.md)（权限治理）· [10-context.md](./10-context.md)（token 预算）
 > **状态：🟢 已实现** —— 连接器生命周期 + 命名空间隔离 + 双层权限 + 工具注册 + 提示词注入 + 管理 API + 桌面面板。
@@ -9,7 +9,7 @@
 
 ## 1. 职责定位
 
-MCP（Model Context Protocol）把**外部进程**提供的工具接进 SoulBuddy 的**同一条受控派发路径**。
+MCP（Model Context Protocol）把**外部进程**提供的工具接进 Lambda 的**同一条受控派发路径**。
 它不是一条旁路：MCP 工具和内置工具一样，要过 `policy.decide` → 权限门 → 注册表 handler，
 唯一区别是 handler 最终把调用转发给外部 MCP server（stdio JSON-RPC）。
 
@@ -43,7 +43,7 @@ MCP（Model Context Protocol）把**外部进程**提供的工具接进 SoulBudd
 | `api/runtime.py` | `ConnectorManager` 装配（`:127`）、`_load_mcp_config`（`:137-154`）、`_auto_connect_mcp`（`:156-189`） | 生产 wiring + 后台连接 |
 | `api/routers/mcp.py` | list / trust / connect / disconnect | 管理接口 |
 | `permissions/policy.py` | 规则 7：`mcp__` 前缀 → ASK（`:278-285`） | 权限门 |
-| `config.py` | `MCP_CONFIG_PATH = ~/.soul_buddy/mcp.json`（`:97`） | 配置路径常量 |
+| `config.py` | `MCP_CONFIG_PATH = ~/.lambda_app/mcp.json`（`:97`） | 配置路径常量 |
 | `context/usage.py` | `connectors` 分段统计字段 | token 计入 |
 | `desktop/.../McpPanel.tsx` | 桌面 MCP 面板（开关 = trust+connect / disconnect） | 前端 |
 | `tests/test_p5.py` | grant 校验 4 例 + 命名空间隔离 | 测试 |
@@ -66,7 +66,7 @@ MCP（Model Context Protocol）把**外部进程**提供的工具接进 SoulBudd
 }
 ```
 
-- **加载时机**：`Runtime.__init__` 调 `_load_mcp_config()`，读 `~/.soul_buddy/mcp.json`（utf-8-sig）。
+- **加载时机**：`Runtime.__init__` 调 `_load_mcp_config()`，读 `~/.lambda_app/mcp.json`（utf-8-sig）。
 - **ENV 展开**：`_expand_env()` 递归把 `"${VAR}"` 替换成 `os.environ["VAR"]`；变量缺失替换为空串，
   **不崩溃**（连接器大概率连接失败，错误在 UI 上可见）。
 - **配置损坏**：读/解析失败写 `mcp_config_error` 审计，返回 `{}`（零连接器，应用照常启动）。
@@ -93,7 +93,7 @@ flowchart LR
 
 关键代码：
 
-```12:20:soul_buddy/mcp/__init__.py
+```12:20:lambda_app/mcp/__init__.py
 Lifecycle: disconnected → trusted (user action) → connected (tools discovered).
 Tool names are namespaced `mcp__<connector>__<tool>` so connectors can never
 collide and every remote call is auditable.
@@ -115,7 +115,7 @@ collide and every remote call is auditable.
 
 ### 4.2 命名空间工具函数
 
-```124:133:soul_buddy/mcp/connector.py
+```124:133:lambda_app/mcp/connector.py
 def namespace(connector: str, tool: str) -> str:
     return f"mcp__{connector}__{tool}"
 
@@ -141,7 +141,7 @@ def split_namespace(name: str) -> tuple[str, str] | None:
 | trust——连接器进程**能不能跑**？ | 用户（UI 开关或启动自动信任） | 整个连接器 | `MCPConnector.trusted` |
 | grant——它的哪个工具**可被调用**？ | `refresh_grant` 枚举 + 调用时二次校验 | 单个工具名（frozenset，无通配符） | `MCPPermissionGrant` |
 
-```20:39:soul_buddy/mcp/grant.py
+```20:39:lambda_app/mcp/grant.py
 @dataclass(frozen=True)
 class MCPPermissionGrant:
     tools: frozenset[str] = field(default_factory=frozenset)
@@ -172,7 +172,7 @@ class MCPPermissionGrant:
 
 `refresh_grant` 从**当前已连接**的连接器重建清单：
 
-```274:283:soul_buddy/mcp/connector.py
+```274:283:lambda_app/mcp/connector.py
     def refresh_grant(self) -> MCPPermissionGrant:
         """Rebuild the allowlist from currently connected connectors.
 
@@ -191,13 +191,13 @@ class MCPPermissionGrant:
 
 ### 6.1 装配（`Runtime.__init__`）
 
-```126:135:soul_buddy/api/runtime.py
+```126:135:lambda_app/api/runtime.py
         # --- P5: MCP connectors (untrusted + disconnected by default) -------
         self.mcp = ConnectorManager(self._load_mcp_config())
         self.mcp_bridge = MCPBridge(self.mcp)        # Auto-connect every configured connector so the model can use MCP
         # tools without a manual UI toggle — but in the BACKGROUND: an npx
         # stdio connector takes 20-30s to spawn/handshake (observed 22-31s
-        # for github), far past Electron's 15s SOULBUDDY_READY budget, so
+        # for github), far past Electron's 15s LAMBDA_READY budget, so
         # this must not sit on the startup critical path. Tools appear once
         # the thread binds them; per-connect failures are logged, non-fatal.
         threading.Thread(target=self._auto_connect_mcp, daemon=True,
@@ -212,7 +212,7 @@ class MCPPermissionGrant:
 `npx stdio` 连接器 spawn + 握手实测 **20–30 秒**（github 连接器观测 22–31s），远超
 Electron 的 **15 秒 READY 预算**。所以必须放到守护线程，绝不能挡在启动关键路径上：
 
-```156:189:soul_buddy/api/runtime.py
+```156:189:lambda_app/api/runtime.py
     def _auto_connect_mcp(self) -> None:
         """Trust + connect every configured connector (runs in a daemon thread).
 
@@ -221,7 +221,7 @@ Electron 的 **15 秒 READY 预算**。所以必须放到守护线程，绝不�
         into the shared registry so the model sees them on the next turn.
         """
         import logging
-        log = logging.getLogger("soul_buddy.runtime")
+        log = logging.getLogger("lambda_app.runtime")
         bound_total = 0
         for name in list(self.mcp.connectors.keys()):
             try:
@@ -258,7 +258,7 @@ Electron 的 **15 秒 READY 预算**。所以必须放到守护线程，绝不�
 
 ### 6.3 注册进共享 registry（`MCPBridge`）
 
-```27:40:soul_buddy/mcp/bridge.py
+```27:40:lambda_app/mcp/bridge.py
     def bind(self, registry) -> int:
         """Register every discovered MCP tool. Returns how many were bound."""
         bound = 0
@@ -277,7 +277,7 @@ Electron 的 **15 秒 READY 预算**。所以必须放到守护线程，绝不�
 
 handler 负责把 `manager.call_tool` 的结果转成 `ToolResult`（错误 → `is_error=True`，**不 raise**）：
 
-```13:20:soul_buddy/mcp/bridge.py
+```13:20:lambda_app/mcp/bridge.py
 def _make_handler(manager: ConnectorManager, tool_name: str):
     def _handler(args: dict, ctx) -> ToolResult:
         result = manager.call_tool(tool_name, args or {})
@@ -290,7 +290,7 @@ def _make_handler(manager: ConnectorManager, tool_name: str):
 
 **按连接器卸载**（disconnect 时只摘掉该连接器的工具）：
 
-```42:54:soul_buddy/mcp/bridge.py
+```42:54:lambda_app/mcp/bridge.py
     def unbind_connector(self, registry, connector_name: str) -> int:
         """Remove all tools belonging to *connector_name* from the registry.
 
@@ -316,7 +316,7 @@ def _make_handler(manager: ConnectorManager, tool_name: str):
 
 注册表就是 prompt 里工具列表的来源。`agent.run()` 每轮现查：
 
-```142:147:soul_buddy/agent.py
+```142:147:lambda_app/agent.py
             tools_specs = self.tools.specs()
             # search_knowledge 只对「专家绑定了资料库且检索链路可用」的会话暴露;
             # 其余会话不看到该工具,handler 里的校验只是兜底。
@@ -333,7 +333,7 @@ def _make_handler(manager: ConnectorManager, tool_name: str):
 纯工具列表不足以让模型理解「哪些是联网能力、什么时候优先用」。`_mcp_block()` 扫描注册表里
 `mcp__` 前缀的工具，按连接器分组，渲染成一段 Markdown 注入 system prompt：
 
-```720:750:soul_buddy/agent.py
+```720:750:lambda_app/agent.py
     # --- MCP connector prompt block -----------------------------------------
     def _mcp_block(self) -> str:
         """Describe connected MCP connectors so the model uses them.
@@ -385,7 +385,7 @@ def _make_handler(manager: ConnectorManager, tool_name: str):
 `_system_prompt()` 每轮重组（压缩、中途 `load_skill` 加载都需在后续轮次可见），
 MCP 块位于**最后、Workspace root 之前**：
 
-```696:705:soul_buddy/agent.py
+```696:705:lambda_app/agent.py
         # P5: MCP connector summary — injects a short block so the model
         # knows *what* external tools are available and when to use them.
         mcp_block = self._mcp_block()
@@ -417,7 +417,7 @@ role（用户可改的 system prompt）+ memory / durable …（planner 段）
 MCP 块很大时，若压缩只数 messages，真实请求会先于阈值撞上窗口。因此触发阈值**计入
 system + tools 固定开销**：
 
-```152:160:soul_buddy/agent.py
+```152:160:lambda_app/agent.py
             if self.context is not None:
                 # P0-3: 触发阈值计入 system + tools 开销,否则 skills/MCP
                 # 块很大时真实请求会先于 messages 阈值撞上窗口。
@@ -434,7 +434,7 @@ system + tools 固定开销**：
 `GET /api/v1/prompt` 返回的是**用户 prompt + MCP 连接块合并后**的有效文本，
 而 `PUT` 只持久化用户那一份——MCP 块是 agent runtime 动态注入的，不落盘：
 
-```5:7:soul_buddy/api/routers/prompt.py
+```5:7:lambda_app/api/routers/prompt.py
 On read we merge **user prompt + MCP connector block** so the settings UI shows
 the *effective* text the agent will actually use. On save, only the user prompt
 portion is persisted; the MCP block is injected dynamically at agent runtime.
@@ -471,7 +471,7 @@ sequenceDiagram
 
 MCP 调用是**远端**的，一律要用户逐次批准，且**不提供「始终允许」**（防一次放行后永久打开）：
 
-```278:285:soul_buddy/permissions/policy.py
+```278:285:lambda_app/permissions/policy.py
         # 5. P5 MCP — namespaced mcp__<connector>__<tool> calls are remote:
         # ask the user, and the MCP grant allowlist is enforced again in the
         # handler (defence in depth — a declared tool is still not callable
@@ -486,7 +486,7 @@ MCP 调用是**远端**的，一律要用户逐次批准，且**不提供「始�
 
 **注册表里有这个工具（连接器已连接）≠ 当前 grant 允许调用**。`call_tool` 里再查一遍：
 
-```285:300:soul_buddy/mcp/connector.py
+```285:300:lambda_app/mcp/connector.py
     def call_tool(self, tool_name: str, params: dict) -> dict:
         """Namespaced call, gated by the active permission grant."""
         if not split_namespace(tool_name):
@@ -510,7 +510,7 @@ MCP 调用是**远端**的，一律要用户逐次批准，且**不提供「始�
 
 ### 8.3 结果归一化（`MCPConnector.call_tool`）
 
-```199:215:soul_buddy/mcp/connector.py
+```199:215:lambda_app/mcp/connector.py
     def call_tool(self, namespaced: str, params: dict) -> str:
         if self.transport is None:
             return "Error: connector not connected"
@@ -544,7 +544,7 @@ MCP 调用是**远端**的，一律要用户逐次批准，且**不提供「始�
 | POST | `/connectors/{name}/connect` | 连接 + `refresh_grant` + `bind`（**未信任 → 409**） |
 | POST | `/connectors/{name}/disconnect` | 断开 + `refresh_grant` + `unbind_connector` |
 
-```32:51:soul_buddy/api/routers/mcp.py
+```32:51:lambda_app/api/routers/mcp.py
 @router.post("/connectors/{name}/connect", dependencies=[Depends(require_auth)])
 async def connect_connector(name: str, runtime=Depends(get_runtime)):
     conn = runtime.mcp.connectors.get(name)
@@ -579,7 +579,7 @@ disconnect 会调 `unbind_connector`，模型下一轮就**看不到**该连接�
 
 | 操作 | 做法 |
 |---|---|
-| 接一个连接器 | 编辑 `~/.soul_buddy/mcp.json`（标准 `mcpServers` 格式，支持 `${VAR}`），重启 sidecar |
+| 接一个连接器 | 编辑 `~/.lambda_app/mcp.json`（标准 `mcpServers` 格式，支持 `${VAR}`），重启 sidecar |
 | 自动连接 | 启动后台线程自动 trust + connect 全部已配置连接器；失败只记审计 |
 | 手动控制 | 设置 → MCP 面板开关；或 `POST /api/v1/mcp/connectors/{name}/trust|connect|disconnect` |
 | 看已连接工具 | `GET /api/v1/mcp/connectors`，或 MCP 面板展开行 |

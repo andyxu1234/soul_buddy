@@ -1,5 +1,5 @@
 // Headless smoke test of the Electron <-> sidecar handshake (P4 integration).
-// Simulates what src/main/index.ts does: spawn sidecar, wait for SOULBUDDY_READY,
+// Simulates what src/main/index.ts does: spawn sidecar, wait for LAMBDA_READY,
 // consume /bootstrap to get the httpOnly cookie, then exercise the auth-gated API
 // and the same-origin static hosting.
 const { spawn } = require('node:child_process')
@@ -26,13 +26,13 @@ function getFreePort() {
 }
 
 function startSidecar(port, token) {
-  const args = ['-m', 'soul_buddy.api', '--port', String(port), '--token', token, '--static-dir', STATIC_DIR]
+  const args = ['-m', 'lambda_app.api', '--port', String(port), '--token', token, '--static-dir', STATIC_DIR]
   const proc = spawn(PY, args, { cwd: REPO, env: { ...process.env }, stdio: ['ignore', 'pipe', 'pipe'] })
   return new Promise((resolve, reject) => {
     let buf = ''
     const onData = (d) => {
       buf += d.toString()
-      if (buf.includes('SOULBUDDY_READY')) {
+      if (buf.includes('LAMBDA_READY')) {
         cleanup()
         resolve(proc)
       }
@@ -54,7 +54,7 @@ async function main() {
   const base = `http://127.0.0.1:${port}`
   console.log(`spawning sidecar on ${base} (static=${STATIC_DIR})`)
   const proc = await startSidecar(port, token)
-  console.log('✓ SOULBUDDY_READY received')
+  console.log('✓ LAMBDA_READY received')
 
   // 1. bootstrap handshake
   const bres = await fetch(`${base}/bootstrap?token=${token}`, { method: 'GET' })

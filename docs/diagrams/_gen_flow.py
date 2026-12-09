@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""生成 soul_buddy 架构图：03 Agent loop + 权限决策 / 04 一次 run 时序图"""
+"""生成 lambda_app 架构图：03 Agent loop + 权限决策 / 04 一次 run 时序图"""
 import os
 
-OUT = r"C:\andy\codebase\soul_buddy\docs\diagrams"
+OUT = r"C:\andy\codebase\lambda_app\docs\diagrams"
 FONT = "'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Microsoft YaHei', 'SimHei', sans-serif"
 C = {"blue": "#2563eb", "orange": "#ea580c", "green": "#16a34a",
      "purple": "#9333ea", "red": "#dc2626", "gray": "#6b7280"}
@@ -72,11 +72,11 @@ def write(name, lines):
 
 # ============================ 03 Agent loop + 权限决策 ============================
 def g03():
-    o = header(1000, 860, "soul_buddy · Agent loop 与权限决策流程",
+    o = header(1000, 860, "lambda_app · Agent loop 与权限决策流程",
                "agent.py 真 tool-calling loop；权限默认 deny；bash 命令字符串内路径二次扫描（ADR-006 / INV-9）")
 
     # ---- Part A: Agent loop 横向主流程 ----
-    o.append(txt(40, 92, "A. SoulAgent.run() 主循环", 14, "#1d4ed8", "start", "600"))
+    o.append(txt(40, 92, "A. LambdaAgent.run() 主循环", 14, "#1d4ed8", "start", "600"))
     bx0, bw, bh, by = 40, 110, 56, 104
     cells = [
         ("run 请求", "user message", "#eff6ff", "#bfdbfe"),
@@ -166,7 +166,7 @@ def g03():
 
 # ============================ 04 一次 run 时序图 ============================
 def g04():
-    o = header(1000, 800, "soul_buddy · 一次 run 的时序图（SSE snapshot-first + ask 挂起恢复）",
+    o = header(1000, 800, "lambda_app · 一次 run 的时序图（SSE snapshot-first + ask 挂起恢复）",
                "原则：先落盘 JSONL 再推 SSE；每次状态变更先发 snapshot 全量，再发 delta；ask 时挂起 run 等待决策")
 
     actors = [("UI", 140, "#1d4ed8"), ("main", 320, "#0891b2"),

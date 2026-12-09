@@ -1,7 +1,7 @@
 """Permission memory: dir-level, TTL, revoke (A26 / BR-25)."""
 import time
 from pathlib import Path
-from soul_buddy.permissions.memory import PermissionMemory
+from lambda_app.permissions.memory import PermissionMemory
 
 
 def test_remember_match_revoke(tmp_path):

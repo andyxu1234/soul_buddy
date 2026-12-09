@@ -1,6 +1,6 @@
 """Audit log: hash chain, tamper detection, anchor states (INV-1, A10/B01/B02)."""
 import json
-from soul_buddy.audit import AuditLog, AuditState
+from lambda_app.audit import AuditLog, AuditState
 
 
 def test_append_and_verify(tmp_path):

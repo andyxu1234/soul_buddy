@@ -2,12 +2,12 @@
 import pytest
 from pathlib import Path
 
-from soul_buddy.config import FILE_HISTORY_DIR
-from soul_buddy.tools.registry import ToolContext, build_default_registry
-from soul_buddy.tools import fs, bash
-from soul_buddy.permissions.scope import WorkspaceScope
-from soul_buddy.context.externalize import Externalizer
-from soul_buddy.providers.base import ToolCall
+from lambda_app.config import FILE_HISTORY_DIR
+from lambda_app.tools.registry import ToolContext, build_default_registry
+from lambda_app.tools import fs, bash
+from lambda_app.permissions.scope import WorkspaceScope
+from lambda_app.context.externalize import Externalizer
+from lambda_app.providers.base import ToolCall
 
 
 @pytest.fixture

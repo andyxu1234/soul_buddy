@@ -3,7 +3,7 @@
 Everything here runs against a stubbed transport — the suite must stay
 zero-token and offline. The contract these tests encode was read off
 ``api.typesafe.ai`` on 2026-09-22 and is documented in
-``soul_buddy/rubric/typesafe.py``.
+``lambda_app/rubric/typesafe.py``.
 """
 from __future__ import annotations
 
@@ -11,16 +11,16 @@ import asyncio
 
 import pytest
 
-from soul_buddy.permissions import AutoApproveGate
-from soul_buddy.providers.base import ModelTurn, ToolCall
-from soul_buddy.providers.offline import OfflineProvider
-from soul_buddy.rubric import typesafe
-from soul_buddy.rubric.aggregate import aggregate
-from soul_buddy.rubric.judge import (
+from lambda_app.permissions import AutoApproveGate
+from lambda_app.providers.base import ModelTurn, ToolCall
+from lambda_app.providers.offline import OfflineProvider
+from lambda_app.rubric import typesafe
+from lambda_app.rubric.aggregate import aggregate
+from lambda_app.rubric.judge import (
     _materials, build_prompt, evaluate_quality_by_llm,
 )
-from soul_buddy.rubric.model import DimensionScore, RunSignals
-from soul_buddy.rubric.policy import ANCHORS, RubricPolicy
+from lambda_app.rubric.model import DimensionScore, RunSignals
+from lambda_app.rubric.policy import ANCHORS, RubricPolicy
 
 
 # --- fixtures ---------------------------------------------------------------
@@ -408,7 +408,7 @@ def test_default_backend_is_still_the_provider_judge():
 
 
 def test_policy_from_config_rejects_an_unknown_backend():
-    from soul_buddy import config
+    from lambda_app import config
     original = config.RUBRIC_JUDGE_BACKEND
     try:
         config.RUBRIC_JUDGE_BACKEND = "gpt5"

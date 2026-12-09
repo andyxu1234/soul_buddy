@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-    ROOT(("SoulBuddy<br/>桌面 coding agent"))
+    ROOT(("Lambda<br/>桌面 coding agent"))
 
     subgraph G1["① 形态与定位"]
         A1["Electron 桌面壳（React 渲染层）"]
@@ -84,9 +84,9 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    REPO(("soul_buddy/ 仓库"))
+    REPO(("lambda_app/ 仓库"))
 
-    subgraph PKG["soul_buddy/ 后端内核（9.2k 行）"]
+    subgraph PKG["lambda_app/ 后端内核（9.2k 行）"]
         P1["agent.py ★ 主循环"]
         P2["config.py / models.py / events.py<br/>全局常量 / 数据模型 / 事件"]
         P3["storage.py / audit.py / file_history.py<br/>JSONL / 审计链 / 文件历史"]
@@ -135,10 +135,10 @@ flowchart LR
 flowchart TB
     subgraph L1["表现层 desktop/src"]
         UI["React renderer<br/>会话列表 / 聊天流 / 权限弹窗 / 工件预览"]
-        PRE["preload 安全桥<br/>window.soul.api"]
+        PRE["preload 安全桥<br/>window.lambda.api"]
         MAIN["Electron main<br/>sidecar 启停 / 看门狗 / 原生对话框"]
     end
-    subgraph L2["接口层 soul_buddy/api"]
+    subgraph L2["接口层 lambda_app/api"]
         R["13 个 HTTP router<br/>runs·sessions·events(SSE)·permissions·mcp·skills·memory…"]
         RT["runtime.py 装配单例<br/>provider 选择 / gate / 索引自检 / MCP 自动连接"]
     end
@@ -227,7 +227,7 @@ flowchart TD
 
 | 维度 | 值 | 出处 |
 |---|---|---|
-| 后端 Python | 9,227 行 / 60+ 文件 | `soul_buddy/` |
+| 后端 Python | 9,227 行 / 60+ 文件 | `lambda_app/` |
 | 桌面端 TS/TSX | 5,557 行 | `desktop/src/` |
 | 测试 | 20 文件 / 162 用例 / 2,489 行 | `tests/` |
 | 内置工具 | 14 个（bash/fs×5/present/rollback×3/skill/task/memory×2） | `tools/registry.py` |

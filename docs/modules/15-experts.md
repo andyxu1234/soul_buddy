@@ -1,6 +1,6 @@
 # 15 · 专家系统（experts）
 
-> 代码包：`soul_buddy/experts/`
+> 代码包：`lambda_app/experts/`
 > 功能模块：M14 专家 ｜ 阶段：P6（2026-09 新增） ｜ 风险：低
 > **状态：🟢 已实现** —— 后端存储 + CRUD API + 会话绑定 + system prompt 注入 + 资料库绑定。
 
@@ -15,7 +15,7 @@
 | 文件 | 职责 |
 |---|---|
 | `model.py` | `Expert` 数据类（id/name/role/system_prompt/enabled/color/**kb_ids**/is_builtin）+ camelCase API 映射 |
-| `store.py` | `ExpertStore`：两层注册表（builtin 包内 JSON < user `~/.soul_buddy/experts/*.json`，后者覆盖前者） |
+| `store.py` | `ExpertStore`：两层注册表（builtin 包内 JSON < user `~/.lambda_app/experts/*.json`，后者覆盖前者） |
 | `block.py` | `expert_block()` 注入段渲染 + `kb_usage_summary()` 资料库使用说明 |
 | `builtin/*.json` | 5 个内置预设：架构师/前端专家/后端工程师/代码审查员/**Agent 技术考官** |
 

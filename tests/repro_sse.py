@@ -12,21 +12,21 @@ import httpx
 
 PORT = int(os.environ.get("REPRO_PORT", "8932"))
 BASE = f"http://127.0.0.1:{PORT}"
-HOME = tempfile.mkdtemp(prefix="soul_repro_")
+HOME = tempfile.mkdtemp(prefix="lambda_repro_")
 
 env = {
     **os.environ,
-    "SOUL_BUDDY_HOME": HOME,
-    "SOUL_BOOTSTRAP_TOKEN": "testtoken123",
-    "SOUL_LOG_LEVEL": "INFO",
+    "LAMBDA_HOME": HOME,
+    "LAMBDA_BOOTSTRAP_TOKEN": "testtoken123",
+    "LAMBDA_LOG_LEVEL": "INFO",
 }
 for k in list(env):
     if "proxy" in k.lower():
         env.pop(k)
 
 proc = subprocess.Popen(
-    [sys.executable, "-m", "soul_buddy.api", "--port", str(PORT), "--token", "testtoken123"],
-    cwd=r"C:\andy\codebase\soul_buddy", env=env,
+    [sys.executable, "-m", "lambda_app.api", "--port", str(PORT), "--token", "testtoken123"],
+    cwd=r"C:\andy\codebase\lambda_app", env=env,
     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
 

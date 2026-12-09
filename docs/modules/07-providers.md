@@ -1,6 +1,6 @@
 # 07 · Provider 适配层
 
-> 代码包：`soul_buddy/providers/`
+> 代码包：`lambda_app/providers/`
 > 功能模块：M1 Provider 适配层 ｜ 阶段：P0 / P1 ｜ 风险：中
 > **状态：🟢 已实现（P0–P5 全部交付，2026-09）** —— 本文档保留设计期规划与约束（§3 仍然有效）；
 > 文中行数为当时估算，「§4 实现要点 / TODO」为规划清单，现状一律以代码与下列深度文档为准。
@@ -26,7 +26,7 @@
 ## 4. 实现要点 / TODO
 - [ ] 定义 base 归一化基类与 ToolSpec/ToolCall/ModelTurn
 - [ ] 实现 deepseek（默认）/ anthropic / openai_chat 三家适配
-- [ ] 实现 offline：set_script / callable / SOUL_OFFLINE_SCRIPT 文件加载 / 耗尽默认返回（BR-29）
+- [ ] 实现 offline：set_script / callable / LAMBDA_OFFLINE_SCRIPT 文件加载 / 耗尽默认返回（BR-29）
 - [ ] 统一流式与非流式的 ModelTurn 归一并联调
 
 ## 5. 关联文档

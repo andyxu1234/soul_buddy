@@ -1,4 +1,4 @@
-# learn-workbuddy → soul_buddy 章节对照表
+# learn-workbuddy → lambda_app 章节对照表
 
 > 执行时按图索骥：每写一个模块，先查这一章的源码在哪、该抄什么、该改什么。
 > 源仓库路径：`C:\andy\codebase\learn-workbuddy`
@@ -21,7 +21,7 @@
 
 ## 总表
 
-| 章节 | 源码路径 | → soul_buddy 模块 | 处理 | 阶段 |
+| 章节 | 源码路径 | → lambda_app 模块 | 处理 | 阶段 |
 |---|---|---|---|---|
 | s01_agent_loop | `s01_agent_loop/code.py` | `agent.py` | 🟡 改抄 loop 骨架 | P0 |
 | s02_tool_dispatch | `s02_tool_dispatch/code.py` | `tools/registry.py` | 🟢 直抄 | P0 |
@@ -59,7 +59,7 @@
 
 ## 🟢 直抄清单
 
-### `mini_workbuddy/audit.py` → `soul_buddy/audit.py`
+### `mini_workbuddy/audit.py` → `lambda_app/audit.py`
 
 **为什么直抄**：哈希链 + head anchor + Windows `msvcrt.locking` 分支已属生产级。
 
@@ -70,7 +70,7 @@
 | head anchor 机制 | audit.py:76 | 防"防改不防删"——链头单独锚定 |
 | Windows `msvcrt.locking` 分支 | audit.py:349 | 已有，直接用 |
 
-### `mini_workbuddy/providers.py` → `soul_buddy/providers/base.py`
+### `mini_workbuddy/providers.py` → `lambda_app/providers/base.py`
 
 | 抄什么 | 位置 |
 |---|---|
@@ -79,9 +79,9 @@
 | `select_provider()` 探测顺序 | providers.py 尾部 |
 | `DeepSeekProvider` | providers.py:190 |
 
-**唯一改动**：`ModelTurn` 增加 `stop_reason` 字段（soul_buddy 需要它判断停止原因）。
+**唯一改动**：`ModelTurn` 增加 `stop_reason` 字段（lambda_app 需要它判断停止原因）。
 
-### `mini_workbuddy/storage.py` → `soul_buddy/storage.py`
+### `mini_workbuddy/storage.py` → `lambda_app/storage.py`
 
 | 抄什么 | 说明 |
 |---|---|
@@ -91,7 +91,7 @@
 
 **改动**：会话元数据从纯 JSONL 改为 SQLite 存索引，JSONL 只存事件流。
 
-### `s02_tool_dispatch/code.py` → `soul_buddy/tools/registry.py`
+### `s02_tool_dispatch/code.py` → `lambda_app/tools/registry.py`
 
 | 抄什么 | 位置 |
 |---|---|
@@ -109,7 +109,7 @@ except Exception as exc:
 
 **改动**：工具从 3 个扩到 6 个（bash/read/write/edit/glob/grep）。
 
-### `s04_permission_hooks/code.py` → `soul_buddy/permissions/`
+### `s04_permission_hooks/code.py` → `lambda_app/permissions/`
 
 > ⚠️ **位置已改**：D1 要求提升为顶层包 `permissions/`，**不是** `tools/permissions.py`。
 > 权限是横切关注点，寄生在 tools 下会让 MCP / skill 等新执行路径绕过权限门。
@@ -126,9 +126,9 @@ except Exception as exc:
 2. **新增规则 2b / 3b**（A06）：bash 命令路径越界 DENY、不可判定 ASK 禁记忆
 3. **hard_deny 匹配改为标准化后正则**（A05）：s04 若用子串匹配，会被多空格/大小写/复合命令绕过
 
-### `s09_jsonl_transcript/code.py` → `soul_buddy/storage.py`
-### `s15_prompt_assembly/code.py` → `soul_buddy/context/prompt.py`
-### `s21_sqlite_database/code.py` → `soul_buddy/memory/db.py`
+### `s09_jsonl_transcript/code.py` → `lambda_app/storage.py`
+### `s15_prompt_assembly/code.py` → `lambda_app/context/prompt.py`
+### `s21_sqlite_database/code.py` → `lambda_app/memory/db.py`
 
 ---
 
@@ -173,7 +173,7 @@ class RemoteMemoryStore(ABC):
 只取 `classify_safety()` 的 **hard_deny 名单**作为 preflight 守卫。
 真实安全靠：workspace 路径守卫 + `build_subprocess_env` 凭据隔离。
 
-### `mini_workbuddy/tools.py` → `soul_buddy/tools/`
+### `mini_workbuddy/tools.py` → `lambda_app/tools/`
 
 | 抄什么 | 位置 |
 |---|---|
@@ -267,7 +267,7 @@ learn-workbuddy 里没有任何代码处理这个问题（它只有 3 个工具�
 **为什么自研**：s04 没有"记住用户选择"的机制。原计划写在 `memory/workspace.py` 里是错的 ——
 权限记忆**不能写进用户 workspace**（污染仓库、且会被 agent 自己读改）。
 
-**实现要点**：`~/.soul_buddy/permissions.json`，仅目录级、仅 write/edit、bash 不记忆、30 天过期、可撤销、命中放行必入审计。
+**实现要点**：`~/.lambda_app/permissions.json`，仅目录级、仅 write/edit、bash 不记忆、30 天过期、可撤销、命中放行必入审计。
 
 ### `context/tokens.py`（A23 / ADR-009）
 
@@ -288,7 +288,7 @@ learn-workbuddy 里没有任何代码处理这个问题（它只有 3 个工具�
 
 ## 代码风格约定（从 learn-workbuddy 继承）
 
-每章 `code.py` 遵循统一模板，soul_buddy 的模块也沿用：
+每章 `code.py` 遵循统一模板，lambda_app 的模块也沿用：
 
 1. 模块 docstring + ASCII 架构图
 2. 常量集中（`SYSTEM`、`MAX_TURNS`、阈值）

@@ -1,4 +1,4 @@
-interface SoulApi {
+interface LambdaApi {
   getBase: () => string
   listSessions: () => Promise<unknown>
   createSession: (workspace_root: string, cwd?: string, title?: string,
@@ -58,26 +58,26 @@ interface SoulApi {
 }
 
 /** Native helpers bridged from the main process (no Node in the renderer). */
-interface SoulNative {
+interface LambdaNative {
   pickDirectory: () => Promise<string | null>
   revealPath: (p: string) => Promise<boolean>
   openPath: (p: string) => Promise<string>
 }
 
-function getNative(): SoulNative {
+function getNative(): LambdaNative {
   const w = window as any
-  if (!w.soul || !w.soul.native) {
-    throw new Error('soul native bridge 未就绪（请稍候或重启）')
+  if (!w.lambda || !w.lambda.native) {
+    throw new Error('lambda native bridge 未就绪（请稍候或重启）')
   }
-  return w.soul.native as SoulNative
+  return w.lambda.native as LambdaNative
 }
 
-function getSoul(): SoulApi {
+function getLambda(): LambdaApi {
   const w = window as any
-  if (!w.soul || !w.soul.api) {
-    throw new Error('soul bridge 未就绪（请稍候或重启）')
+  if (!w.lambda || !w.lambda.api) {
+    throw new Error('lambda bridge 未就绪（请稍候或重启）')
   }
-  return w.soul.api as SoulApi
+  return w.lambda.api as LambdaApi
 }
 
 export const native = {
@@ -88,110 +88,110 @@ export const native = {
 
 /** 聊天图片附件的访问地址（<session>/uploads/，需 cookie 鉴权）。 */
 export function sessionUploadUrl(sessionId: string, file: string): string {
-  return `${getSoul().getBase()}/api/v1/sessions/${sessionId}/uploads/${encodeURIComponent(file)}`
+  return `${getLambda().getBase()}/api/v1/sessions/${sessionId}/uploads/${encodeURIComponent(file)}`
 }
 
 export const api = {
-  getBase: () => getSoul().getBase(),
-  listSessions: () => getSoul().listSessions() as Promise<any[]>,
+  getBase: () => getLambda().getBase(),
+  listSessions: () => getLambda().listSessions() as Promise<any[]>,
   createSession: (workspace_root: string, cwd?: string, title?: string, kbIds?: string[]) =>
-    getSoul().createSession(workspace_root, cwd, title, kbIds) as Promise<any>,
+    getLambda().createSession(workspace_root, cwd, title, kbIds) as Promise<any>,
   updateSession: (sid: string, fields: { title?: string; provider?: string; expert_id?: string | null; kb_ids?: string[] }) =>
-    getSoul().updateSession(sid, fields) as Promise<any>,
+    getLambda().updateSession(sid, fields) as Promise<any>,
   deleteSession: (sid: string) =>
-    getSoul().deleteSession(sid) as Promise<any>,
-  getHistory: (sid: string) => getSoul().getHistory(sid) as Promise<any[]>,
+    getLambda().deleteSession(sid) as Promise<any>,
+  getHistory: (sid: string) => getLambda().getHistory(sid) as Promise<any[]>,
   startRun: (sid: string, prompt: string) =>
-    getSoul().startRun(sid, prompt) as Promise<any>,
+    getLambda().startRun(sid, prompt) as Promise<any>,
   startRunWithAttachments: (sid: string, prompt: string,
     images: Array<{ filename: string; mime: string; data: string }>,
     files: Array<{ filename: string; mime: string; data: string }>) =>
     // 不做任何前置"桥版本"拦截。历史上两版检测（Function.length 形参个数、
-    // bridgeVersion 取值对象写错成 window.soul.api）都恒误报，把全部附件
+    // bridgeVersion 取值对象写错成 window.lambda.api）都恒误报，把全部附件
     // 发送挡在门外。桥接陈旧的唯一后果是旧窗口忽略附件参数（JS 静默丢弃
     // 多余实参），交给发送异常兜底与重启解决；preload 侧仍暴露 bridgeVersion
     // 供诊断，但不作为拦截依据。
-    getSoul().startRun(sid, prompt,
+    getLambda().startRun(sid, prompt,
       images.length ? images : undefined,
       files.length ? files : undefined) as Promise<any>,
-  abortRun: (sid: string) => getSoul().abortRun(sid) as Promise<any>,
+  abortRun: (sid: string) => getLambda().abortRun(sid) as Promise<any>,
   resolvePermission: (sid: string, callId: string, choice: string) =>
-    getSoul().resolvePermission(sid, callId, choice) as Promise<any>,
-  listRules: () => getSoul().listRules() as Promise<any[]>,
-  revokeRule: (ruleId: string) => getSoul().revokeRule(ruleId) as Promise<any>,
-  getArtifacts: (sid: string) => getSoul().getArtifacts(sid) as Promise<any>,
-  listConnectors: () => getSoul().listConnectors() as Promise<{ connectors: Array<{
+    getLambda().resolvePermission(sid, callId, choice) as Promise<any>,
+  listRules: () => getLambda().listRules() as Promise<any[]>,
+  revokeRule: (ruleId: string) => getLambda().revokeRule(ruleId) as Promise<any>,
+  getArtifacts: (sid: string) => getLambda().getArtifacts(sid) as Promise<any>,
+  listConnectors: () => getLambda().listConnectors() as Promise<{ connectors: Array<{
     name: string; status: string; trusted: boolean; tools: string[]
   }> }>,
-  trustConnector: (name: string) => getSoul().trustConnector(name) as Promise<{ status: string; connector: string }>,
-  connectConnector: (name: string) => getSoul().connectConnector(name) as Promise<{ status: string; connector: string; tools: string[] }>,
-  disconnectConnector: (name: string) => getSoul().disconnectConnector(name) as Promise<{ status: string; connector: string }>,
+  trustConnector: (name: string) => getLambda().trustConnector(name) as Promise<{ status: string; connector: string }>,
+  connectConnector: (name: string) => getLambda().connectConnector(name) as Promise<{ status: string; connector: string; tools: string[] }>,
+  disconnectConnector: (name: string) => getLambda().disconnectConnector(name) as Promise<{ status: string; connector: string }>,
   getFileContent: (sid: string, path: string) =>
-    getSoul().getFileContent(sid, path) as Promise<{ path: string; name: string; content: string; size: number; is_text: boolean }>,
+    getLambda().getFileContent(sid, path) as Promise<{ path: string; name: string; content: string; size: number; is_text: boolean }>,
   listWorkspaceFiles: async (root: string, depth?: number, search?: string) => {
     const params = new URLSearchParams({ root })
     if (depth) params.set('depth', String(depth))
     if (search) params.set('search', search)
-    const resp = await fetch(`${getSoul().getBase()}/api/v1/workspace/tree?${params.toString()}`)
+    const resp = await fetch(`${getLambda().getBase()}/api/v1/workspace/tree?${params.toString()}`)
     if (!resp.ok) throw new Error((await resp.json()).detail || `HTTP ${resp.status}`)
     return (await resp.json()) as { root: string; items: WorkspaceFileItem[] }
   },
   readWorkspaceFile: async (root: string, path: string) => {
     const params = new URLSearchParams({ root, path })
-    const resp = await fetch(`${getSoul().getBase()}/api/v1/workspace/read?${params.toString()}`)
+    const resp = await fetch(`${getLambda().getBase()}/api/v1/workspace/read?${params.toString()}`)
     if (!resp.ok) throw new Error((await resp.json()).detail || `HTTP ${resp.status}`)
     return (await resp.json()) as { path: string; name: string; content: string; size: number; truncated: boolean }
   },
   listSkills: (workspaceRoot?: string) =>
-    getSoul().listSkills(workspaceRoot) as Promise<{ skills: Array<{
+    getLambda().listSkills(workspaceRoot) as Promise<{ skills: Array<{
       title: string
       summary: string
       read_when: string[]
       source: 'user' | 'project'
       permissions: { tools: string[]; network: boolean; read_paths: string[]; write_paths: string[] }
     }> }>,
-  getPrompt: () => getSoul().getPrompt() as Promise<{ text: string; source: string; is_custom: boolean }>,
-  savePrompt: (text: string) => getSoul().savePrompt(text) as Promise<{ text: string; source: string; is_custom: boolean; action: string; path?: string }>,
-  resetPrompt: () => getSoul().resetPrompt() as Promise<{ text: string; source: string; is_custom: boolean; action: string; removed: boolean }>,
+  getPrompt: () => getLambda().getPrompt() as Promise<{ text: string; source: string; is_custom: boolean }>,
+  savePrompt: (text: string) => getLambda().savePrompt(text) as Promise<{ text: string; source: string; is_custom: boolean; action: string; path?: string }>,
+  resetPrompt: () => getLambda().resetPrompt() as Promise<{ text: string; source: string; is_custom: boolean; action: string; removed: boolean }>,
   listMemoryItems: (layer: string, workspaceRoot?: string) =>
-    getSoul().listMemoryItems(layer, workspaceRoot) as Promise<{ items: MemoryItemRow[]; count: number }>,
-  getMemoryFiles: () => getSoul().getMemoryFiles() as Promise<{
+    getLambda().listMemoryItems(layer, workspaceRoot) as Promise<{ items: MemoryItemRow[]; count: number }>,
+  getMemoryFiles: () => getLambda().getMemoryFiles() as Promise<{
     dir: string
     files: Array<{ name: string; path: string; content: string }>
   }>,
   deleteMemoryItem: (layer: string, key: string, workspaceRoot?: string) =>
-    getSoul().deleteMemoryItem(layer, key, workspaceRoot) as Promise<{ status: string; layer: string; key: string }>,
+    getLambda().deleteMemoryItem(layer, key, workspaceRoot) as Promise<{ status: string; layer: string; key: string }>,
   listExperts: () =>
-    getSoul().listExperts() as Promise<{ experts: ExpertRow[] }>,
+    getLambda().listExperts() as Promise<{ experts: ExpertRow[] }>,
   createExpert: (fields: {
     name: string; role?: string; systemPrompt?: string; color?: string;
     kbIds?: string[]; enabled?: boolean; replaceCore?: boolean
-  }) => getSoul().createExpert(fields) as Promise<ExpertRow>,
+  }) => getLambda().createExpert(fields) as Promise<ExpertRow>,
   updateExpert: (expertId: string, fields: {
     name?: string; role?: string; systemPrompt?: string; color?: string;
     kbIds?: string[]; enabled?: boolean; replaceCore?: boolean
-  }) => getSoul().updateExpert(expertId, fields) as Promise<ExpertRow>,
+  }) => getLambda().updateExpert(expertId, fields) as Promise<ExpertRow>,
   deleteExpert: (expertId: string) =>
-    getSoul().deleteExpert(expertId) as Promise<{ status: string; expert_id: string }>,
+    getLambda().deleteExpert(expertId) as Promise<{ status: string; expert_id: string }>,
   listKnowledgeBases: () =>
-    getSoul().listKnowledgeBases() as Promise<{ kbs: KbRow[] }>,
+    getLambda().listKnowledgeBases() as Promise<{ kbs: KbRow[] }>,
   createKnowledgeBase: (name: string, description: string) =>
-    getSoul().createKnowledgeBase(name, description) as Promise<KbRow>,
+    getLambda().createKnowledgeBase(name, description) as Promise<KbRow>,
   updateKnowledgeBase: (kbId: string, fields: { name?: string; description?: string }) =>
-    getSoul().updateKnowledgeBase(kbId, fields) as Promise<KbRow>,
+    getLambda().updateKnowledgeBase(kbId, fields) as Promise<KbRow>,
   deleteKnowledgeBase: (kbId: string) =>
-    getSoul().deleteKnowledgeBase(kbId) as Promise<{ status: string; kb_id: string }>,
+    getLambda().deleteKnowledgeBase(kbId) as Promise<{ status: string; kb_id: string }>,
   listKbDocuments: (kbId: string) =>
-    getSoul().listKbDocuments(kbId) as Promise<{ documents: KbDocumentRow[] }>,
+    getLambda().listKbDocuments(kbId) as Promise<{ documents: KbDocumentRow[] }>,
   deleteKbDocument: (kbId: string, docId: string) =>
-    getSoul().deleteKbDocument(kbId, docId) as Promise<{ status: string; doc_id: string }>,
+    getLambda().deleteKbDocument(kbId, docId) as Promise<{ status: string; doc_id: string }>,
   reindexKbDocument: (kbId: string, docId: string) =>
-    getSoul().reindexKbDocument(kbId, docId) as Promise<KbDocumentRow>,
+    getLambda().reindexKbDocument(kbId, docId) as Promise<KbDocumentRow>,
   /** multipart 上传：renderer 直连 sidecar（cookie 鉴权同 EventSource 先例） */
   uploadKbDocuments: async (kbId: string, files: File[]) => {
     const fd = new FormData()
     for (const f of files) fd.append('files', f, f.name)
-    const res = await fetch(`${getSoul().getBase()}/api/v1/kb/${encodeURIComponent(kbId)}/documents`,
+    const res = await fetch(`${getLambda().getBase()}/api/v1/kb/${encodeURIComponent(kbId)}/documents`,
       { method: 'POST', credentials: 'include', body: fd })
     const text = await res.text()
     if (!res.ok) {
@@ -202,32 +202,32 @@ export const api = {
     return JSON.parse(text) as { documents: KbDocumentRow[]; rejected: Array<{ filename: string; reason: string }> }
   },
   kbSearch: (query: string, kbIds?: string[], topK?: number) =>
-    getSoul().kbSearch(query, kbIds, topK) as Promise<{
+    getLambda().kbSearch(query, kbIds, topK) as Promise<{
       results: Array<{ doc_name: string; heading_path: string; text: string; score: number }>
       count: number
     }>,
   getKbEvalSet: (kbId: string) =>
-    getSoul().getKbEvalSet(kbId) as Promise<KbEvalSetInfo>,
+    getLambda().getKbEvalSet(kbId) as Promise<KbEvalSetInfo>,
   startKbEval: (kbId: string, opts?: { top_k?: number; judge?: string;
     limit?: number; with_ragas?: boolean }) =>
-    getSoul().startKbEval(kbId, opts) as Promise<{ status: string; n_items: number }>,
+    getLambda().startKbEval(kbId, opts) as Promise<{ status: string; n_items: number }>,
   getKbEvalStatus: (kbId: string) =>
-    getSoul().getKbEvalStatus(kbId) as Promise<KbEvalJob>,
+    getLambda().getKbEvalStatus(kbId) as Promise<KbEvalJob>,
   cancelKbEval: (kbId: string) =>
-    getSoul().cancelKbEval(kbId) as Promise<{ status: string }>,
+    getLambda().cancelKbEval(kbId) as Promise<{ status: string }>,
   listKbEvalReports: (kbId: string) =>
-    getSoul().listKbEvalReports(kbId) as Promise<{ reports: KbEvalReportRow[] }>,
+    getLambda().listKbEvalReports(kbId) as Promise<{ reports: KbEvalReportRow[] }>,
   getLatestKbEvalReport: (kbId: string) =>
-    getSoul().getLatestKbEvalReport(kbId) as Promise<{ report: KbEvalReport | null;
+    getLambda().getLatestKbEvalReport(kbId) as Promise<{ report: KbEvalReport | null;
       job: Partial<KbEvalJob> }>,
   getKbEvalOnline: (kbId?: string) =>
-    getSoul().getKbEvalOnline(kbId) as Promise<KbOnlineSummary>,
+    getLambda().getKbEvalOnline(kbId) as Promise<KbOnlineSummary>,
   appendKbEvalItem: (kbId: string, item: { q: string; type?: string;
     reference?: string; source?: string }) =>
-    getSoul().appendKbEvalItem(kbId, item) as Promise<{ status: string; count: number }>,
+    getLambda().appendKbEvalItem(kbId, item) as Promise<{ status: string; count: number }>,
   // Runtime rubric (P6): persisted reports + aggregated §7.3 dashboard metrics
   listRubricReports: (limit?: number, offset?: number, mode?: string, model?: string) =>
-    getSoul().listRubricReports(limit, offset, mode, model) as Promise<{
+    getLambda().listRubricReports(limit, offset, mode, model) as Promise<{
       reports: RubricReportRow[]
       count: number
       config_mode: string
@@ -235,9 +235,9 @@ export const api = {
       config_judge_provider: string
     }>,
   getRubricSummary: (model?: string) =>
-    getSoul().getRubricSummary(model) as Promise<RubricSummary>,
+    getLambda().getRubricSummary(model) as Promise<RubricSummary>,
   getTracingStatus: () =>
-    getSoul().getTracingStatus() as Promise<TracingStatus>,
+    getLambda().getTracingStatus() as Promise<TracingStatus>,
 }
 
 interface ApiErrorShape { status: number; detail: unknown }
@@ -499,7 +499,7 @@ export function streamEvents(
   onEvent: (ev: any) => void,
   onError?: (e: any) => void,
 ): () => void {
-  const base = getSoul().getBase()
+  const base = getLambda().getBase()
   const url = `${base}/api/v1/sessions/${sessionId}/events`
   const es = new EventSource(url, { withCredentials: true })
 

@@ -1,8 +1,8 @@
 {
-  "name": "soul-buddy-desktop",
+  "name": "lambda-desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "soul_buddy desktop shell (Electron + FastAPI sidecar)",
+  "description": "lambda_app desktop shell (Electron + FastAPI sidecar)",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -31,8 +31,8 @@
     "vite": "^5.4.0"
   },
   "build": {
-    "appId": "com.soulbuddy.app",
-    "productName": "SoulBuddy",
+    "appId": "com.lambda.app",
+    "productName": "Lambda",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -46,18 +46,19 @@
         "to": "renderer"
       },
       {
-        "from": "../dist/soul_sidecar.exe",
-        "to": "sidecar/soul_sidecar.exe"
+        "from": "../dist/lambda_sidecar.exe",
+        "to": "sidecar/lambda_sidecar.exe"
       }
     ],
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         {
           "target": "nsis",
           "arch": "x64"
         }
       ],
-      "artifactName": "SoulBuddy-${version}-setup.${ext}"
+      "artifactName": "Lambda-${version}-setup.${ext}"
     },
     "nsis": {
       "oneClick": false,

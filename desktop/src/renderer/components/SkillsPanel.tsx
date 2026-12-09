@@ -130,7 +130,7 @@ export function SkillsPanel({ onToast, workspaceRoot }: Props) {
               <div className="plugin-empty">
                 <Icon name="sparkles" size={28} />
                 <p>还没有安装任何 Skill</p>
-                <span>将 SKILL.md 放入 ~/.soul_buddy/skills/ 或项目 .soul_buddy/skills/ 目录</span>
+                <span>将 SKILL.md 放入 ~/.lambda_app/skills/ 或项目 .lambda_app/skills/ 目录</span>
               </div>
             ) : (
               categories.map((cat) => {

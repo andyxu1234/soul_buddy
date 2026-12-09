@@ -11,16 +11,16 @@ import time
 
 import pytest
 
-from soul_buddy.config import MAX_TURNS
-from soul_buddy.models import Event
-from soul_buddy.permissions import AutoApproveGate
-from soul_buddy.providers.base import ModelTurn, ToolCall
-from soul_buddy.providers.offline import OfflineProvider
-from soul_buddy.rubric import (
+from lambda_app.config import MAX_TURNS
+from lambda_app.models import Event
+from lambda_app.permissions import AutoApproveGate
+from lambda_app.providers.base import ModelTurn, ToolCall
+from lambda_app.providers.offline import OfflineProvider
+from lambda_app.rubric import (
     RubricPolicy, aggregate, evaluate, evaluate_gating,
     evaluate_quality_by_rules, from_events, render_feedback, slice_run,
 )
-from soul_buddy.rubric.judge import build_prompt, parse_scores
+from lambda_app.rubric.judge import build_prompt, parse_scores
 
 
 def _ev(type_, data, seq=0):
@@ -298,7 +298,7 @@ def test_trb02_not_applicable_weights_renormalized():
 
 
 def test_trb02_one_dimension_scores_normalize_to_full_scale():
-    from soul_buddy.rubric.model import DimensionScore
+    from lambda_app.rubric.model import DimensionScore
     report = aggregate(
         [], [DimensionScore(id="Q6", name="沟通表达", score=3, judge="llm")],
         policy=RubricPolicy(mode="advisory", threshold=70))
@@ -307,7 +307,7 @@ def test_trb02_one_dimension_scores_normalize_to_full_scale():
 
 
 def test_aggregate_fails_below_threshold():
-    from soul_buddy.rubric.model import DimensionScore
+    from lambda_app.rubric.model import DimensionScore
     report = aggregate(
         [], [DimensionScore(id="Q6", name="沟通表达", score=1, judge="llm")],
         policy=RubricPolicy(mode="advisory", threshold=70))
@@ -316,7 +316,7 @@ def test_aggregate_fails_below_threshold():
 
 
 def test_aggregate_gating_failure_beats_a_high_score():
-    from soul_buddy.rubric.model import DimensionScore
+    from lambda_app.rubric.model import DimensionScore
     gating = [DimensionScore(id="G2", name="任务实际完成", score=0)]
     quality = [DimensionScore(id="Q1", name="工具使用质量", score=3)]
     report = aggregate(gating, quality,
@@ -387,7 +387,7 @@ def test_judge_happy_path_scores_llm_dimensions():
 
 
 def test_judge_skipped_for_offline_provider():
-    from soul_buddy.providers.offline import OfflineProvider
+    from lambda_app.providers.offline import OfflineProvider
     sig = _sig(_run_ok(), diff_text="+hello world")
     scores, degraded = asyncio.run(
         _call_judge(sig, OfflineProvider(), RubricPolicy(mode="advisory")))
@@ -402,8 +402,8 @@ def test_offline_provider_declares_itself_not_llm_backed():
     subclasses the offline provider, which is the documented way to run
     zero-token deterministic tests.
     """
-    from soul_buddy.providers.base import Provider
-    from soul_buddy.providers.offline import OfflineProvider
+    from lambda_app.providers.base import Provider
+    from lambda_app.providers.offline import OfflineProvider
     assert Provider.llm_backed is True          # real providers are judged
     assert OfflineProvider.llm_backed is False
 
@@ -430,7 +430,7 @@ def test_judge_skips_unbacked_provider_without_calling_it():
 
 def test_judge_opt_out_flag_still_reaches_a_scripted_provider():
     """``degrade_on_no_provider=False`` is the explicit opt-in for tests."""
-    from soul_buddy.providers.offline import OfflineProvider
+    from lambda_app.providers.offline import OfflineProvider
 
     class _ScriptedJudge(OfflineProvider):
         pass
@@ -450,7 +450,7 @@ def test_judge_opt_out_flag_still_reaches_a_scripted_provider():
 
 def test_judge_declared_capability_overrides_being_offline():
     """A scripted provider that declares ``llm_backed`` is judged normally."""
-    from soul_buddy.providers.offline import OfflineProvider
+    from lambda_app.providers.offline import OfflineProvider
 
     class _ScriptedJudge(OfflineProvider):
         llm_backed = True
@@ -515,7 +515,7 @@ def test_judge_timeout_zero_keeps_the_call_unbounded():
 
 
 async def _call_judge(sig, provider, policy):
-    from soul_buddy.rubric import evaluate_quality_by_llm
+    from lambda_app.rubric import evaluate_quality_by_llm
     return await evaluate_quality_by_llm(sig, provider, policy)
 
 
@@ -546,7 +546,7 @@ def test_judge_prompt_carries_task_diff_and_anchors():
 # --- feedback ---------------------------------------------------------------
 
 def test_feedback_lists_failed_gating_and_weak_quality():
-    from soul_buddy.rubric.model import DimensionScore
+    from lambda_app.rubric.model import DimensionScore
     report = aggregate(
         [DimensionScore(id="G2", name="任务实际完成", score=0, reason="没有文件被写入")],
         [DimensionScore(id="Q4", name="交付规范", score=1, reason="未展示产物")],
@@ -559,7 +559,7 @@ def test_feedback_lists_failed_gating_and_weak_quality():
 
 
 def test_policy_can_retry_respects_budget_and_turns():
-    from soul_buddy import config
+    from lambda_app import config
     p = RubricPolicy(mode="enforce", max_retries=1, min_turns_left=3)
     assert p.can_retry(turn=10) is True
     p.note_retry()
@@ -576,7 +576,7 @@ def test_policy_from_config_defaults_to_off():
 
 
 def test_policy_rejects_unknown_mode():
-    from soul_buddy import config
+    from lambda_app import config
     original = config.RUBRIC_MODE
     try:
         config.RUBRIC_MODE = "bogus"
@@ -695,7 +695,7 @@ async def test_trb05_retry_keeps_tool_messages_paired(make_agent):
 
 async def test_trb09_no_retry_when_turns_are_short(make_agent):
     """Budget linkage: retrying near MAX_TURNS would be pointless."""
-    from soul_buddy import config
+    from lambda_app import config
     original = config.MAX_TURNS
     try:
         config.MAX_TURNS = 4                 # min_turns_left default is 3

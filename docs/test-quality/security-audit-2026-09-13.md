@@ -1,7 +1,7 @@
-# SoulBuddy 安全与质量审计报告
+# Lambda 安全与质量审计报告
 
 > 审计日期：2026-09-13　|　审计人：测试顾问（软件测试专家视角）
-> 审计对象：soul_buddy coding agent / harness（sidecar + Electron）
+> 审计对象：lambda_app coding agent / harness（sidecar + Electron）
 > 方法：源码审计 + 对真实 `PermissionPolicy` 的红队 PoC 复现
 > 证据：所有结论均来自可复现执行，非静态推测
 

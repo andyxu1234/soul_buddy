@@ -1,4 +1,4 @@
-"""Shared fixtures. Isolates all state under a temp SOUL_BUDDY_HOME."""
+"""Shared fixtures. Isolates all state under a temp LAMBDA_HOME."""
 import os
 import tempfile
 
@@ -11,43 +11,43 @@ import tempfile
 # switch. Pinning these first keeps the suite hermetic either way, because
 # load_dotenv(override=False) never overwrites an existing variable.
 for _var in ("MILVUS_URI", "EMBEDDING_BASE_URL", "EMBEDDING_API_KEY",
-             "EMBEDDING_MODEL", "EMBEDDING_DIMS", "SOUL_PROVIDER",
+             "EMBEDDING_MODEL", "EMBEDDING_DIMS", "LAMBDA_PROVIDER",
              "TYPESAFE_API_KEY",
              # 开发机全局环境里的真实 key 不得泄漏进测试(封套原则);
              # 否则 RAGAS/rubric judge 会在测试里真的调外部 LLM。
              "DEEPSEEK_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
              "SILICONFLOW_API_KEY", "XIAOMI_API_KEY",
-             "SOUL_RAGAS_JUDGE_PROVIDER"):
+             "LAMBDA_RAGAS_JUDGE_PROVIDER"):
     os.environ[_var] = ""
 
-_TMP_HOME = tempfile.mkdtemp(prefix="soul_test_home_")
-os.environ["SOUL_BUDDY_HOME"] = _TMP_HOME
+_TMP_HOME = tempfile.mkdtemp(prefix="lambda_test_home_")
+os.environ["LAMBDA_HOME"] = _TMP_HOME
 # Belt and braces: config.py skips the .env lookup entirely under this switch,
 # so its module-level constants (RUBRIC_MODE, LOG_LEVEL, …) stay at defaults.
-os.environ["SOUL_SKIP_DOTENV"] = "1"
+os.environ["LAMBDA_SKIP_DOTENV"] = "1"
 # Rubric is driven through an explicit RubricPolicy in tests, never via config,
 # but pin it anyway so a shell-exported value can't leak in either.
-os.environ["SOUL_RUBRIC_MODE"] = "off"
+os.environ["LAMBDA_RUBRIC_MODE"] = "off"
 # The TypeSafe backend reaches the network. Pin it off so that a developer with
-# SOUL_RUBRIC_JUDGE_BACKEND=typesafe exported (and a real key) cannot turn the
+# LAMBDA_RUBRIC_JUDGE_BACKEND=typesafe exported (and a real key) cannot turn the
 # suite into a paid, flaky integration test. tests/test_rubric_typesafe.py
 # injects a stub transport instead.
-os.environ["SOUL_RUBRIC_JUDGE_BACKEND"] = "llm"
+os.environ["LAMBDA_RUBRIC_JUDGE_BACKEND"] = "llm"
 
 import pytest  # noqa: E402
 from pathlib import Path  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from soul_buddy.audit import AuditLog  # noqa: E402
-from soul_buddy.permissions import PermissionPolicy, WorkspaceScope  # noqa: E402
-from soul_buddy.providers.base import ModelTurn, ToolCall  # noqa: E402
-from soul_buddy.providers.offline import OfflineProvider  # noqa: E402
-from soul_buddy.permissions import AutoApproveGate  # noqa: E402
-from soul_buddy.storage import SessionStore  # noqa: E402
-from soul_buddy.tools import build_default_registry  # noqa: E402
-from soul_buddy.models import SessionRecord  # noqa: E402
-from soul_buddy.agent import SoulAgent  # noqa: E402
-from soul_buddy.api.main import create_app  # noqa: E402
+from lambda_app.audit import AuditLog  # noqa: E402
+from lambda_app.permissions import PermissionPolicy, WorkspaceScope  # noqa: E402
+from lambda_app.providers.base import ModelTurn, ToolCall  # noqa: E402
+from lambda_app.providers.offline import OfflineProvider  # noqa: E402
+from lambda_app.permissions import AutoApproveGate  # noqa: E402
+from lambda_app.storage import SessionStore  # noqa: E402
+from lambda_app.tools import build_default_registry  # noqa: E402
+from lambda_app.models import SessionRecord  # noqa: E402
+from lambda_app.agent import LambdaAgent  # noqa: E402
+from lambda_app.api.main import create_app  # noqa: E402
 
 
 @pytest.fixture
@@ -88,7 +88,7 @@ def _make_agent(workspace: Path, script=None, default: ModelTurn | None = None,
     storage.save_session(session)
     registry = build_default_registry()
     events = events or _EventsStub()
-    agent = SoulAgent(storage, registry, events, audit, provider, policy,
+    agent = LambdaAgent(storage, registry, events, audit, provider, policy,
                       stream=stream, rubric=rubric,
                       rubric_provider=rubric_provider)
     return agent, session, storage

@@ -1,6 +1,6 @@
 export type ThemeMode = 'light' | 'dark' | 'system'
 
-const KEY = 'soulbuddy.theme'
+const KEY = 'lambda.theme'
 
 function prefersDark(): boolean {
   return typeof window !== 'undefined' &&

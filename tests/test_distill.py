@@ -7,10 +7,10 @@ import tempfile
 
 import pytest
 
-from soul_buddy.memory.longterm import LongTermMemory, Candidate, RawEvent
-from soul_buddy.memory.extract import CandidateExtractor
-from soul_buddy.memory.promote import promote_candidates, normalize_signature
-from soul_buddy.memory.schedule import distill_session
+from lambda_app.memory.longterm import LongTermMemory, Candidate, RawEvent
+from lambda_app.memory.extract import CandidateExtractor
+from lambda_app.memory.promote import promote_candidates, normalize_signature
+from lambda_app.memory.schedule import distill_session
 
 
 def make_db():
@@ -130,7 +130,7 @@ def test_normalize_signature():
 
 # --- 完整蒸馏管线(capture→extract→promote) ---------------------------------
 def test_distill_session_pipeline():
-    from soul_buddy.models import Event
+    from lambda_app.models import Event
     db = make_db()
     events = [
         Event(session_id="s1", sequence=1, type="message",

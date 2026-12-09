@@ -1,4 +1,4 @@
-# soul_buddy 可行性分析（架构评审）
+# lambda_app 可行性分析（架构评审）
 
 > 评审对象：`docs/implementation-plan.md`
 > 评审角色：软件架构师
@@ -104,7 +104,7 @@ UI 是交付机制（adapter），不应成为架构中心。当前计划的目�
 **问题**：目录结构把权限放进 `tools/` 包。
 
 ```
-soul_buddy/tools/
+lambda_app/tools/
 ├── registry.py
 ├── bash.py
 ├── fs.py
@@ -118,7 +118,7 @@ soul_buddy/tools/
 **修法**：提升为顶层包
 
 ```
-soul_buddy/
+lambda_app/
 ├── permissions/          # ← 与 tools 平级
 │   ├── policy.py         # PermissionPolicy + 规则表
 │   ├── scope.py          # WorkspaceScope 路径守卫
@@ -145,7 +145,7 @@ soul_buddy/
 
 | 方案 | 做法 | 权衡 |
 |---|---|---|
-| **A. 强制单 worker（推荐）** | `uvicorn.run(app, workers=1)`，并在 `main.py` 里断言 `SOUL_WORKERS=1`；文档禁止 `--reload` | 最简单；牺牲多核并行（单机 agent 用不上） |
+| **A. 强制单 worker（推荐）** | `uvicorn.run(app, workers=1)`，并在 `main.py` 里断言 `LAMBDA_WORKERS=1`；文档禁止 `--reload` | 最简单；牺牲多核并行（单机 agent 用不上） |
 | B. EventBus 外置 | 换成 Redis pub/sub 或 SQLite 轮询 | 引入新依赖；单机过重 |
 | C. SSE 直接读 JSONL | 长轮询 tail 文件 | 实现脏；但天然跨进程且崩溃安全 |
 
@@ -391,7 +391,7 @@ token 出现在 URL 中，可能被日志、历史记录留存。
 **Decision**: 一次性 + 短时效：
 - 后端只存 `sha256(token)`，命中即作废；未使用超 **30s** 失效；重放 → 401 + `bootstrap_replay` 审计
 - cookie `sb_session`：httpOnly + SameSite=Strict + Path=/ + 不设 Expires（会话 cookie）
-- stdout 只输出 `SOULBUDDY_READY`（不含 token），日志统一 redaction
+- stdout 只输出 `LAMBDA_READY`（不含 token），日志统一 redaction
 - 额外校验 `Host`/`Origin` 为 `127.0.0.1`，防 DNS rebinding
 
 **Consequences**:
@@ -557,7 +557,7 @@ P5 skills/MCP + 正式打包
 ## 附：修订后的目录结构（仅列变更部分）
 
 ```
-soul_buddy/
+lambda_app/
 ├── config.py
 ├── models.py
 ├── events.py                 # ⚠️ docstring 标注：仅支持单进程

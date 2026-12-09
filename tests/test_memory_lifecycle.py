@@ -13,24 +13,24 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from soul_buddy.agent import SoulAgent
-from soul_buddy.audit import AuditLog
-from soul_buddy.context import build_context_layer
-from soul_buddy.memory import MemoryDB, MemoryManager, memory_dir
-from soul_buddy.memory.db import _score
-from soul_buddy.models import SessionRecord
-from soul_buddy.permissions import (
+from lambda_app.agent import LambdaAgent
+from lambda_app.audit import AuditLog
+from lambda_app.context import build_context_layer
+from lambda_app.memory import MemoryDB, MemoryManager, memory_dir
+from lambda_app.memory.db import _score
+from lambda_app.models import SessionRecord
+from lambda_app.permissions import (
     AutoApproveGate, PermissionAction, PermissionPolicy, PermissionRequest,
     WorkspaceScope,
 )
-from soul_buddy.providers.base import ModelTurn, ToolCall
-from soul_buddy.providers.offline import OfflineProvider
-from soul_buddy.storage import SessionStore
-from soul_buddy.tools import build_default_registry
+from lambda_app.providers.base import ModelTurn, ToolCall
+from lambda_app.providers.offline import OfflineProvider
+from lambda_app.storage import SessionStore
+from lambda_app.tools import build_default_registry
 
 
 def _manager(tmp_path: Path) -> MemoryManager:
-    db = MemoryDB(tmp_path / "soulbuddy.db")
+    db = MemoryDB(tmp_path / "lambda.db")
     return MemoryManager(db, on_event=lambda n, d: None)
 
 
@@ -40,7 +40,7 @@ def _session(workspace: Path) -> SessionRecord:
 
 # --- lifecycle (s11) ---------------------------------------------------------
 def test_set_memory_created_updated_unchanged(tmp_path):
-    db = MemoryDB(tmp_path / "soulbuddy.db")
+    db = MemoryDB(tmp_path / "lambda.db")
     st1, r1 = db.set_memory("user", "reply.language", "Chinese")
     assert st1 == "created" and r1["revision"] == 1
     st2, r2 = db.set_memory("user", "reply.language", "Chinese")
@@ -63,7 +63,7 @@ def test_repeated_save_keeps_single_row_not_first_write_wins(tmp_path, workspace
 
 
 def test_invalid_key_rejected(tmp_path):
-    db = MemoryDB(tmp_path / "soulbuddy.db")
+    db = MemoryDB(tmp_path / "lambda.db")
     for bad in ("Has Space", "大写", "a b", ""):
         try:
             db.set_memory("user", bad, "v")
@@ -73,7 +73,7 @@ def test_invalid_key_rejected(tmp_path):
 
 
 def test_invalid_importance_rejected(tmp_path):
-    db = MemoryDB(tmp_path / "soulbuddy.db")
+    db = MemoryDB(tmp_path / "lambda.db")
     try:
         db.set_memory("user", "k", "v", importance=9)
         assert False
@@ -106,7 +106,7 @@ def test_chinese_bigram_score_matches():
 
 
 def test_recall_ranks_chinese_item(tmp_path):
-    db = MemoryDB(tmp_path / "soulbuddy.db")
+    db = MemoryDB(tmp_path / "lambda.db")
     db.set_memory("user", "reply.language", "以后都用中文回复")
     db.set_memory("user", "code.style", "喜欢简洁的代码")
     hits = db.recall("中文回复", k=2)
@@ -114,7 +114,7 @@ def test_recall_ranks_chinese_item(tmp_path):
 
 
 def test_recall_workspace_scoping_no_leak(tmp_path):
-    db = MemoryDB(tmp_path / "soulbuddy.db")
+    db = MemoryDB(tmp_path / "lambda.db")
     db.set_memory("workspace", "build.cmd", "npm run build", workspace_root="/ws/a")
     hits_a = db.recall("build", k=5, workspace_root="/ws/a")
     hits_b = db.recall("build", k=5, workspace_root="/ws/b")
@@ -123,10 +123,10 @@ def test_recall_workspace_scoping_no_leak(tmp_path):
 
 # --- projections: user.md / user_memory.md -----------------------------------
 def test_projections_written_and_self_heal(tmp_path):
-    db = MemoryDB(tmp_path / "soulbuddy.db")
+    db = MemoryDB(tmp_path / "lambda.db")
     db.set_memory("user", "user.name", "老王", kind="profile")
     db.set_memory("user", "reply.language", "Chinese")
-    from soul_buddy.memory.projections import write_user_projections, USER_MD_NAME, USER_MEMORY_MD_NAME
+    from lambda_app.memory.projections import write_user_projections, USER_MD_NAME, USER_MEMORY_MD_NAME
     paths = write_user_projections(db, home=tmp_path)
     user_md = Path(paths["user_md"]).read_text(encoding="utf-8")
     user_memory_md = Path(paths["user_memory_md"]).read_text(encoding="utf-8")
@@ -143,7 +143,7 @@ def test_projections_written_and_self_heal(tmp_path):
 def test_manager_refreshes_projections_after_save(tmp_path, workspace):
     mgr = _manager(tmp_path)
     mgr.refresh_user_projections()   # creates empty shells under config HOME
-    from soul_buddy.config import HOME
+    from lambda_app.config import HOME
     assert (HOME / "memory" / "user.md").exists()
     mgr2 = MemoryManager(mgr.db)     # new manager, same DB file
     st, _ = mgr2.save_user_preference("k1", "v1")   # rewrites projections
@@ -160,7 +160,7 @@ def _build_agent(workspace: Path, provider, memory_manager: MemoryManager):
     session = _session(workspace)
     storage.save_session(session)
     registry = build_default_registry()
-    agent = SoulAgent(storage, registry, _EventsStub(), audit, provider, policy,
+    agent = LambdaAgent(storage, registry, _EventsStub(), audit, provider, policy,
                       memory=memory_manager)
     return agent, session
 

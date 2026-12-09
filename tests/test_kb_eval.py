@@ -1,7 +1,7 @@
 """KB 离线评估测试:evalset / 检索指标 / run_eval 全链路 / RAGAS 合并 / API。
 
 RAGAS 本体不进测试(可选依赖):桥接的合并逻辑用 monkeypatch 假 evaluate 验证,
-真实 ragas 冒烟由 `python -m soul_buddy.knowledge.eval_run` 在配置了 key 的机器上做。
+真实 ragas 冒烟由 `python -m lambda_app.knowledge.eval_run` 在配置了 key 的机器上做。
 """
 import json
 import math
@@ -9,12 +9,12 @@ import time
 
 import pytest
 
-from soul_buddy.knowledge import eval_harness
-from soul_buddy.knowledge import eval_ragas
-from soul_buddy.knowledge.evalset import (
+from lambda_app.knowledge import eval_harness
+from lambda_app.knowledge import eval_ragas
+from lambda_app.knowledge.evalset import (
     append_items, evalset_hash, load_evalset, new_item, save_evalset,
 )
-from soul_buddy.knowledge.eval_harness import (
+from lambda_app.knowledge.eval_harness import (
     compare_reports, hit_matches, item_gold_ranks, run_eval, run_retrieval_eval,
 )
 
@@ -24,7 +24,7 @@ from test_kb_integration import HashEmbedder, SAMPLE_MD
 # --- evalset -----------------------------------------------------------------
 
 def test_evalset_roundtrip_and_hash(tmp_path, monkeypatch):
-    monkeypatch.setattr("soul_buddy.knowledge.evalset.KB_EVALS_DIR",
+    monkeypatch.setattr("lambda_app.knowledge.evalset.KB_EVALS_DIR",
                         tmp_path / "evals")
     items = [new_item("报销上限是多少?", type="factoid",
                       gold_chunks=[{"doc_name": "a.md",
@@ -45,7 +45,7 @@ def test_evalset_roundtrip_and_hash(tmp_path, monkeypatch):
 
 
 def test_evalset_append_dedups(tmp_path, monkeypatch):
-    monkeypatch.setattr("soul_buddy.knowledge.evalset.KB_EVALS_DIR",
+    monkeypatch.setattr("lambda_app.knowledge.evalset.KB_EVALS_DIR",
                         tmp_path / "evals")
     it = new_item("住宿上限?", type="factoid")
     r1 = append_items("kb2", [it])
@@ -133,11 +133,11 @@ def test_retrieval_no_recall_bad_case():
 @pytest.fixture
 def eval_kb(tmp_path, monkeypatch):
     """真 KBStore + tmp milvus:上传样例并同步索引到 ready。"""
-    monkeypatch.setattr("soul_buddy.knowledge.evalset.KB_EVALS_DIR",
+    monkeypatch.setattr("lambda_app.knowledge.evalset.KB_EVALS_DIR",
                         tmp_path / "evals")
-    monkeypatch.setattr("soul_buddy.knowledge.eval_harness.KB_EVALS_DIR",
+    monkeypatch.setattr("lambda_app.knowledge.eval_harness.KB_EVALS_DIR",
                         tmp_path / "evals")
-    from soul_buddy.knowledge import (IngestWorker, KBStore, KBVectorStore,
+    from lambda_app.knowledge import (IngestWorker, KBStore, KBVectorStore,
                                       KnowledgeRetriever)
     store = KBStore(tmp_path / "kb.db")
     store.ensure_default_kb()
@@ -183,8 +183,8 @@ def test_run_eval_dry_run_and_offline(eval_kb, monkeypatch):
 
 def test_run_eval_offline_answers_and_mechanical(eval_kb):
     store, retriever, worker = eval_kb
-    from soul_buddy.providers.base import ModelTurn
-    from soul_buddy.providers.offline import OfflineProvider
+    from lambda_app.providers.base import ModelTurn
+    from lambda_app.providers.offline import OfflineProvider
     items = [
         new_item("向量检索把文本变成什么?", type="factoid",
                  gold_chunks=[{"doc_name": "sample.md",
@@ -205,9 +205,9 @@ def test_run_eval_offline_answers_and_mechanical(eval_kb):
 
 def test_run_eval_ragas_merge(eval_kb, monkeypatch):
     store, retriever, worker = eval_kb
-    from soul_buddy.config import Settings
-    from soul_buddy.providers.base import ModelTurn
-    from soul_buddy.providers.offline import OfflineProvider
+    from lambda_app.config import Settings
+    from lambda_app.providers.base import ModelTurn
+    from lambda_app.providers.offline import OfflineProvider
 
     def fake_run_ragas(samples, judge, emb=None, timeout_s=120.0, progress=None,
                        cancel_check=None):
@@ -271,7 +271,7 @@ def test_run_eval_cancelled(eval_kb):
 
 def test_eval_api_cancel(eval_client, monkeypatch):
     """cancel 端点 -> 线程在检查点退出 -> job 状态 cancelled。"""
-    import soul_buddy.api.routers.kb as kb_router
+    import lambda_app.api.routers.kb as kb_router
     c, rt = eval_client
     kb_router._eval_jobs.clear()
 
@@ -312,11 +312,11 @@ def eval_client(client, tmp_path, monkeypatch):
     rt = client.app.state.runtime
     token = rt.bootstrap_token
     client.get(f"/bootstrap?token={token}", headers={"host": "127.0.0.1"})
-    monkeypatch.setattr("soul_buddy.knowledge.evalset.KB_EVALS_DIR",
+    monkeypatch.setattr("lambda_app.knowledge.evalset.KB_EVALS_DIR",
                         tmp_path / "evals")
-    monkeypatch.setattr("soul_buddy.knowledge.eval_harness.KB_EVALS_DIR",
+    monkeypatch.setattr("lambda_app.knowledge.eval_harness.KB_EVALS_DIR",
                         tmp_path / "evals")
-    from soul_buddy.knowledge import (KBStore, KBVectorStore,
+    from lambda_app.knowledge import (KBStore, KBVectorStore,
                                       KnowledgeRetriever)
     vectors = KBVectorStore(str(tmp_path / "milvus_api.db"), dims=64)
     retriever = KnowledgeRetriever(rt.kb_store, vectors, HashEmbedder())
@@ -326,7 +326,7 @@ def eval_client(client, tmp_path, monkeypatch):
 
 def test_eval_api_end_to_end(eval_client, monkeypatch):
     c, rt = eval_client
-    import soul_buddy.api.routers.kb as kb_router
+    import lambda_app.api.routers.kb as kb_router
     kb_router._eval_jobs.clear()   # 清共享 job 状态,避免测试间互扰
     # 测试永远不真调 RAGAS:judge 解析置空 -> 报告里应出现明确 skip
     monkeypatch.setattr(eval_ragas, "resolve_judge",
@@ -339,8 +339,8 @@ def test_eval_api_end_to_end(eval_client, monkeypatch):
                                  "text/markdown"))])
     doc = r.json()["documents"][0]
     from pathlib import Path as _P
-    from soul_buddy.knowledge import IngestWorker as IW
-    from soul_buddy.knowledge import KBVectorStore as KV
+    from lambda_app.knowledge import IngestWorker as IW
+    from lambda_app.knowledge import KBVectorStore as KV
     base = _P(rt.kb_store.path).parent
     # upload 路由把原文落 <KB_UPLOADS_DIR>/<kb_id>/<doc_id>.md;源目录指向它
     iw = IW(rt.kb_store, KV(str(base / "milvus_e2e.db"), dims=64),
@@ -391,7 +391,7 @@ def test_eval_api_end_to_end(eval_client, monkeypatch):
 
 def test_eval_online_api(eval_client, monkeypatch):
     """在线回流端点 + 零命中查询一键加入评测集。"""
-    from soul_buddy.knowledge import online
+    from lambda_app.knowledge import online
     c, rt = eval_client
     online.record_search_event(rt.kb_store, None, None, ["default"],
                                "真实问题X 改写", 5, [], 5.0)

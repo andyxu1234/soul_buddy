@@ -1,10 +1,10 @@
 # OpenAI / Claude SDK:请求与响应结构解析
 
 > 定位:讲清楚 OpenAI(Chat Completions API)与 Claude(Anthropic Messages API)两家 SDK 的
-> **请求长什么样、响应长什么样、SoulBuddy 的代码怎么解析它们**。
-> 读完这篇,`soul_buddy/providers/` 里的转换代码就不再是"魔法"。
+> **请求长什么样、响应长什么样、Lambda 的代码怎么解析它们**。
+> 读完这篇,`lambda_app/providers/` 里的转换代码就不再是"魔法"。
 
-> **状态:已实现**(本文描述的是 `soul_buddy/providers/` 的现状,2026-09)。
+> **状态:已实现**(本文描述的是 `lambda_app/providers/` 的现状,2026-09)。
 > 设计期规划见 [modules/07-providers.md](../modules/07-providers.md)。
 >
 > 先建立一个基本认知:两个 SDK 本身都是 HTTP JSON API 的薄封装。请求体是一个 dict
@@ -15,7 +15,7 @@
 
 ## 1. 全景:两种形状,一条归一化管线
 
-Agent 循环里有一个内存 `messages` 缓冲,保存整场对话的历史。SoulBuddy 的关键设计是:
+Agent 循环里有一个内存 `messages` 缓冲,保存整场对话的历史。Lambda 的关键设计是:
 **缓冲的形状跟随所选 provider 的原生格式**——选 Anthropic 就是 Anthropic 形状,
 选 OpenAI/DeepSeek 就是 OpenAI 形状。这样模型回复进缓冲、下一轮发出去,不需要来回翻译。
 
@@ -47,7 +47,7 @@ flowchart LR
 ## 2. OpenAI Chat Completions
 
 SDK 入口:`client.chat.completions.create(**kwargs)`(非流式)或 `stream=True`(流式)。
-SoulBuddy 里是 `OpenAIChatProvider`(`providers/openai_chat.py`),DeepSeek 复用同一个类
+Lambda 里是 `OpenAIChatProvider`(`providers/openai_chat.py`),DeepSeek 复用同一个类
 只换 `base_url`(`providers/deepseek.py`——DeepSeek 的 `/chat/completions` 完全讲 OpenAI 协议)。
 
 ### 2.1 请求结构
@@ -58,7 +58,7 @@ SoulBuddy 里是 `OpenAIChatProvider`(`providers/openai_chat.py`),DeepSeek 复�
 {
   "model": "deepseek-flash",
   "messages": [
-    {"role": "system", "content": "你是 SoulBuddy……"},
+    {"role": "system", "content": "你是 Lambda……"},
     {"role": "user", "content": "帮我看看这个报错"},
     {"role": "assistant",
      "content": null,
@@ -92,7 +92,7 @@ SoulBuddy 里是 `OpenAIChatProvider`(`providers/openai_chat.py`),DeepSeek 复�
 > 与 `deepseek-v4-pro`（V4-Pro，1M、不支持图像理解）。一个 model ID 兼顾对话与思考，
 > 靠请求体顶层的 `thinking: {"type": "enabled" | "disabled"}` 控制（**默认 `enabled`**），
 > 另可用 `reasoning_effort: low | high | max`（默认 `high`，V4-Pro 仅支持 `high`/`max`）调推理强度。
-> SoulBuddy 目前**不发送这两个字段**（`openai_chat.py` 的 `_kwargs()` 只拼 `model`/`messages`/`tools`），
+> Lambda 目前**不发送这两个字段**（`openai_chat.py` 的 `_kwargs()` 只拼 `model`/`messages`/`tools`），
 > 所以配 `deepseek-flash` 时思考模式恒为开启、推理强度恒为默认。
 > provider 侧对所有 DeepSeek 模型都按 `supports_images=True` 处理，因此用 `deepseek-v4-pro` 贴图会被 API 拒绝。
 > 旧名 `deepseek-v4-flash` 仍可调用但对应模型已下线（路由到 V4.1-Flash 并按 Flash 计费）；
@@ -107,7 +107,7 @@ SoulBuddy 里是 `OpenAIChatProvider`(`providers/openai_chat.py`),DeepSeek 复�
 | `assistant` | 模型的历史回复 | 字符串(发起了调用时可为 `null`)+ 可选 `tool_calls` 数组 |
 | `tool` | 工具执行结果,**一次调用一条消息** | 字符串,靠 `tool_call_id` 关联回调用 |
 
-带图片时 `user.content` 变成 parts 数组(SoulBuddy 在 wire 时才把图片读盘转成 data URL,
+带图片时 `user.content` 变成 parts 数组(Lambda 在 wire 时才把图片读盘转成 data URL,
 见 `openai_chat.py:32` 的 `_to_wire_messages`):
 
 ```json
@@ -119,9 +119,9 @@ SoulBuddy 里是 `OpenAIChatProvider`(`providers/openai_chat.py`),DeepSeek 复�
 ```
 
 > 💰 图片按**分辨率**计费，与 base64 长度无关：Anthropic ≈ (w×h)/750，OpenAI 高细节 ≈ 85 + 170 × 512px 分块。
-> SoulBuddy 的 buffer 里只存轻引用（base64 在 wire 时才拼），所以 `estimate_tokens` 看不到图片 ——
+> Lambda 的 buffer 里只存轻引用（base64 在 wire 时才拼），所以 `estimate_tokens` 看不到图片 ——
 > `tokens.estimate_image_tokens()` 单独按尺寸估值（纯 stdlib 读文件头，不依赖 Pillow），
-> 由 `SoulAgent._wire_ref_tokens()` 计入压缩阈值与 `context_usage` 的 messages 分类；
+> 由 `LambdaAgent._wire_ref_tokens()` 计入压缩阈值与 `context_usage` 的 messages 分类；
 > 非视觉模型（`supports_images=False`）上图片会降级成一句提示，因此不计整图。
 
 ### 2.2 响应结构(非流式)
@@ -208,7 +208,7 @@ usage = {"prompt_tokens": u.prompt_tokens, "completion_tokens": u.completion_tok
 ### 2.4 流式的工程桥接:同步生成器不能堵事件循环
 
 OpenAI Python SDK 的流是同步迭代器,而 `astream()` 跑在 FastAPI 的事件循环上。直接 for 循环
-会把整个事件循环堵死(健康检查、session 切换全部卡住)。SoulBuddy 的解法
+会把整个事件循环堵死(健康检查、session 切换全部卡住)。Lambda 的解法
 (`openai_chat.py:115` 起):**worker 线程里同步消费流,`queue.Queue` 做线程安全桥,
 事件循环侧每 5ms 排空一次队列**——循环空闲时可以去处理别的请求。这是"SDK 形状决定
 工程结构"的一个典型例子。
@@ -218,7 +218,7 @@ OpenAI Python SDK 的流是同步迭代器,而 `astream()` 跑在 FastAPI 的事
 ## 3. Anthropic Messages API
 
 SDK 入口:`client.messages.create()`(非流式)/ `client.messages.stream()`(流式)。
-SoulBuddy 里是 `AnthropicProvider`(`providers/anthropic.py`)。注意 **SoulBuddy 的内存缓冲
+Lambda 里是 `AnthropicProvider`(`providers/anthropic.py`)。注意 **Lambda 的内存缓冲
 默认就是 Anthropic 形状**(`providers/base.py` 的 docstring),所以 Anthropic provider 的
 `raw_assistant` 可以 1:1 回填缓冲,几乎没有转换。
 
@@ -231,7 +231,7 @@ SoulBuddy 里是 `AnthropicProvider`(`providers/anthropic.py`)。注意 **SoulBu
 {
   "model": "claude-sonnet-4-5",
   "max_tokens": 4096,
-  "system": "你是 SoulBuddy……",
+  "system": "你是 Lambda……",
   "messages": [
     {"role": "user", "content": "帮我看看这个报错"},
     {"role": "assistant", "content": [
@@ -458,4 +458,4 @@ sequenceDiagram
 
 - 模块详解:[modules/07-providers.md](../modules/07-providers.md)(Provider 层的设计期规划与代码清单)
 - Agent 循环全景:[agent-loop-map.md](../architecture-design/agent-loop-map.md)(ModelTurn 之后循环怎么走)
-- 图片/文件附件的引用块设计:[base.py](https://github.com/andyxu1234/soul_buddy/blob/main/soul_buddy/providers/base.py) 的 `initial_user_message` / `map_image_refs` / `file_ref_text`
+- 图片/文件附件的引用块设计:[base.py](https://github.com/andyxu1234/lambda_app/blob/main/lambda_app/providers/base.py) 的 `initial_user_message` / `map_image_refs` / `file_ref_text`

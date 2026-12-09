@@ -25,7 +25,7 @@
 
 ### 2.1 模型层（选了错误的工具）
 
-SoulBuddy 给模型暴露了 7 个工具：
+Lambda 给模型暴露了 7 个工具：
 
 | 工具 | 用途 | 策略层默认决策 |
 |------|------|----------------|
@@ -47,7 +47,7 @@ SoulBuddy 给模型暴露了 7 个工具：
 
 ### 2.2 策略层（bash 一刀切 ASK）
 
-[soul_buddy/permissions/policy.py:79-82](https://github.com/andyxu1234/soul_buddy/blob/main/soul_buddy/permissions/policy.py)：
+[lambda_app/permissions/policy.py:79-82](https://github.com/andyxu1234/lambda_app/blob/main/lambda_app/permissions/policy.py)：
 
 ```python
 # 5. plain bash -> ASK (never remember, command variants are unbounded)
@@ -88,7 +88,7 @@ return PermissionDecision(PermissionAction.ASK, "bash_default",
 │     └─ mcp__* → ASK                                              │
 │                                                                  │
 │  ② PermissionMemory.match(scope)  ← 记忆层（memory.py）          │
-│     └─ 30 天 TTL，存 ~/.soul_buddy/permissions.json              │
+│     └─ 30 天 TTL，存 ~/.lambda_app/permissions.json              │
 │                                                                  │
 │  ③ PermissionGate.wait() → SSE PERMISSION_REQUEST 事件           │
 │     └─ FIFO 队列，单 pending，超时 300s → DENY                    │
@@ -110,8 +110,8 @@ return PermissionDecision(PermissionAction.ASK, "bash_default",
 | 2 | path 双保险 | policy 层 check + tool handler 层 check | `policy.py` + `fs.py` |
 | 3 | bash 路径扫描 | tokenize → path candidate → resolve → violations | `bash_scan.py` |
 | 4 | unresolvable 升级 | `$VAR` / `$(...)` / `` `cmd` `` → conservative ASK | `normalize.py` |
-| 5 | sandbox HOME | bash 子进程的 HOME 指向 `workspace/.soul_sandbox_home` | `env.py` |
-| 6 | 不落 workspace | 权限记忆文件在 `~/.soul_buddy/permissions.json` | `memory.py` |
+| 5 | sandbox HOME | bash 子进程的 HOME 指向 `workspace/.lambda_sandbox_home` | `env.py` |
+| 6 | 不落 workspace | 权限记忆文件在 `~/.lambda_app/permissions.json` | `memory.py` |
 | 7 | symlink 防御 | `resolve()` 跟随 symlink → relative_to 失败 | `scope.py` |
 | 8 | 永不崩溃 | dispatch 里 try/catch 把所有异常转 ToolResult | `registry.py` |
 | 9 | 单 pending | asyncio.Lock + FIFO queue，deny_rest 一把梭 | `gate.py` |
@@ -301,5 +301,5 @@ bash 必须保守：**benign 放行，其他一律 ASK**。
 3. **安全优先（Fail closed）**：任何 unresolvable 场景（变量替换、pipe 嵌套）一律 ASK，绝不猜测后放行
 4. **永不崩溃**：所有异常 catch 后转 ToolResult 返回给模型，不中断 agent loop
 5. **skill 只收窄**：skill 不能放宽 harness policy，只能加更多限制
-6. **记忆隔离**：权限记忆文件在 `~/.soul_buddy/`，不落用户 workspace，防止 agent 篡改自己的授权
+6. **记忆隔离**：权限记忆文件在 `~/.lambda_app/`，不落用户 workspace，防止 agent 篡改自己的授权
 7. **对话流式交互**：权限请求应该是对话流的一部分，而不是覆盖它的模态层

@@ -68,7 +68,7 @@ Uvicorn 用 `asyncio` 跑单事件循环线程，所有协程（SSE emit、健�
 
 ### 3.1 核心修复：task 工具放到 worker 线程池
 
-**位置**：`soul_buddy/agent.py` `_execute_governed` 方法
+**位置**：`lambda_app/agent.py` `_execute_governed` 方法
 
 ```python
 # 3. execute (failures become data)

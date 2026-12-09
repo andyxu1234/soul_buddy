@@ -19,7 +19,7 @@ export type EventType =
   | 'context_limit_exceeded'
   | 'error'
 
-export interface SoulEvent {
+export interface LambdaEvent {
   session_id: string
   sequence: number
   type: EventType

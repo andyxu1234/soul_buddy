@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from soul_buddy.memory.persona import render_persona
-from soul_buddy.memory.host_files import HostFilesIndex
+from lambda_app.memory.persona import render_persona
+from lambda_app.memory.host_files import HostFilesIndex
 
 
 def _root():

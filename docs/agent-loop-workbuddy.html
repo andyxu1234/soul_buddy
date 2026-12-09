@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SoulBuddy Agent 循环全景图谱</title>
+<title>Lambda Agent 循环全景图谱</title>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -46,9 +46,9 @@ li { margin:3px 0; }
 <body>
 <div class="wrap">
 
-<h1>SoulBuddy · Agent 循环全景图谱</h1>
+<h1>Lambda · Agent 循环全景图谱</h1>
 <p class="lead">
-覆盖 <code>SoulAgent.run()</code> 的全部循环、分支、出口与旁路，以及它依赖的权限、上下文、存储、子代理子系统。
+覆盖 <code>LambdaAgent.run()</code> 的全部循环、分支、出口与旁路，以及它依赖的权限、上下文、存储、子代理子系统。
 所有结论直接来自源码，标注了文件位置与关键常量。图中由 mermaid 在线渲染；离线时表格与清单同样完整可读。
 </p>
 
@@ -119,7 +119,7 @@ flowchart TB
   MAIN["Electron 主进程<br/>拉起 sidecar · 心跳 5s · bootstrap token"]
   API["FastAPI 路由层<br/>runs · sessions · permissions · events · mcp · skills · memory"]
   RT["Runtime 装配中心<br/>storage · events · audit · registry · provider · db · gate"]
-  AG["SoulAgent 循环核心"]
+  AG["LambdaAgent 循环核心"]
   PV["Provider 适配<br/>deepseek / openai / anthropic / offline"]
   TR["ToolRegistry<br/>14 内置工具 + MCP 动态绑定"]
   PM["权限层<br/>policy 规则表 + gate 队列 + 路径守卫"]
@@ -147,7 +147,7 @@ flowchart TB
 </div>
 
 <h2 id="main">3. 主循环详细流程图（含 6 个出口）</h2>
-<p>源码：<code>soul_buddy/agent.py :: SoulAgent.run()</code>。循环上限 <code>MAX_TURNS=40</code>，第 32 轮发预算告警。</p>
+<p>源码：<code>lambda_app/agent.py :: LambdaAgent.run()</code>。循环上限 <code>MAX_TURNS=40</code>，第 32 轮发预算告警。</p>
 <div class="mermaid">
 flowchart TB
   S["run 启动：清计数器 / modified_files / gate 标志"] --> B["bootstrap_messages 重放 transcript"]
@@ -329,7 +329,7 @@ flowchart TB
 sequenceDiagram
   participant UI as Electron UI
   participant API as FastAPI
-  participant AG as SoulAgent
+  participant AG as LambdaAgent
   participant PV as Provider
   participant TL as 工具 / 权限门
 

@@ -15,9 +15,9 @@ import sys
 import urllib.error
 import urllib.request
 
-sys.path.insert(0, r"C:\andy\codebase\soul_buddy")
+sys.path.insert(0, r"C:\andy\codebase\lambda_app")
 
-from soul_buddy.rubric.policy import ANCHORS, QUALITY_NAMES  # noqa: E402
+from lambda_app.rubric.policy import ANCHORS, QUALITY_NAMES  # noqa: E402
 
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
 

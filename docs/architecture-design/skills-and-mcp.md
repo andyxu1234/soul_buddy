@@ -32,7 +32,7 @@ frontmatter 解析是**严格校验**的：`permissions.*` 必须是列表、路
 
 ```mermaid
 flowchart TD
-    S1["启动：只扫 frontmatter<br/>（正文不读，惰性）"] --> S2{"两层合并<br/>user：~/.soul_buddy/skills/<br/>project：工作区 .soul_buddy/skills/<br/>同名项目覆盖个人"}
+    S1["启动：只扫 frontmatter<br/>（正文不读，惰性）"] --> S2{"两层合并<br/>user：~/.lambda_app/skills/<br/>project：工作区 .lambda_app/skills/<br/>同名项目覆盖个人"}
     S2 --> S3["生成紧凑索引<br/>（每条技能几十 token）<br/>注入系统提示词"]
     S3 --> M1{"用户消息进来"}
     M1 -- "read_when 触发词命中" --> A1["自动加载全文<br/>emit SKILL_LOADED(auto)"]
@@ -61,7 +61,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    CFG["~/.soul_buddy/mcp.json<br/>（支持 ENV 变量占位替换）"] --> CM["ConnectorManager<br/>每个 mcpServers 条目一个 MCPConnector"]
+    CFG["~/.lambda_app/mcp.json<br/>（支持 ENV 变量占位替换）"] --> CM["ConnectorManager<br/>每个 mcpServers 条目一个 MCPConnector"]
     CM --> T1{"trust（信任）<br/>用户决策：连接器能否运行"}
     T1 -- 已信任 --> T2["connect：spawn stdio / HTTP<br/>tools/list 发现工具<br/>命名 mcp__&lt;conn&gt;__&lt;tool&gt;"]
     T2 --> GR["refresh_grant：<br/>把已连接连接器的每个工具<br/>逐一枚举进 allowlist（无通配符）"]
@@ -128,8 +128,8 @@ flowchart TD
 
 | 操作 | 位置 |
 |---|---|
-| 装一个技能 | `~/.soul_buddy/skills/<名>/SKILL.md`（全局）或 `{工作区}/.soul_buddy/skills/<名>/SKILL.md`（项目） |
+| 装一个技能 | `~/.lambda_app/skills/<名>/SKILL.md`（全局）或 `{工作区}/.lambda_app/skills/<名>/SKILL.md`（项目） |
 | 看已装技能 | 设置面板 Skills 列表 / `GET /api/v1/skills` |
-| 接一个连接器 | 编辑 `~/.soul_buddy/mcp.json`（参照 mcpServers 标准格式），重启后在 MCP 面板信任/连接 |
+| 接一个连接器 | 编辑 `~/.lambda_app/mcp.json`（参照 mcpServers 标准格式），重启后在 MCP 面板信任/连接 |
 | 让模型用上外部工具 | 连接成功即自动注册；模型在下一轮的工具列表里看到 `mcp__<连接器>__<工具>` |
 | 系统提示词被技能/索引撑太大？ | 每轮 `CONTEXT_USAGE` 事件可查分段开销；压缩触发的阈值已计入 system + tools 开销（P0-3） |

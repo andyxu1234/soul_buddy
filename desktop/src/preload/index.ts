@@ -2,8 +2,8 @@ import { contextBridge, ipcRenderer } from 'electron'
 
 // Work around the race between renderer mount and the main process pushing
 // the sidecar base URL: the preload proactively asks for it instead of only
-// relying on the `soul:config` event from `did-finish-load`.
-ipcRenderer.send('soul:request-config')
+// relying on the `lambda:config` event from `did-finish-load`.
+ipcRenderer.send('lambda:request-config')
 
 /**
  * Secure bridge between the renderer and the FastAPI sidecar.
@@ -16,7 +16,7 @@ ipcRenderer.send('soul:request-config')
 
 let API_BASE = ''
 
-ipcRenderer.on('soul:config', (_e, cfg: { base: string }) => {
+ipcRenderer.on('lambda:config', (_e, cfg: { base: string }) => {
   API_BASE = cfg.base
 })
 
@@ -26,7 +26,7 @@ interface ApiError {
 }
 
 async function request(method: string, p: string, body?: unknown): Promise<unknown> {
-  if (!API_BASE) throw new Error('soul bridge not ready')
+  if (!API_BASE) throw new Error('lambda bridge not ready')
   const opts: RequestInit = {
     method,
     credentials: 'include',
@@ -171,14 +171,14 @@ const api = {
 // Native (main-process) helpers — no Node access from the renderer.
 const native = {
   pickDirectory: (): Promise<string | null> =>
-    ipcRenderer.invoke('soul:pick-directory'),
+    ipcRenderer.invoke('lambda:pick-directory'),
   revealPath: (p: string): Promise<boolean> =>
-    ipcRenderer.invoke('soul:reveal-path', p),
+    ipcRenderer.invoke('lambda:reveal-path', p),
   openPath: (p: string): Promise<string> =>
-    ipcRenderer.invoke('soul:open-path', p),
+    ipcRenderer.invoke('lambda:open-path', p),
 }
 
 // bridgeVersion: renderer 用来识别桥能力的显式版本号（比函数形参个数可靠，
 // 可选参数不计入 Function.length）。
 //   1 = 基础 API；2 = startRun 支持 images / files 附件
-contextBridge.exposeInMainWorld('soul', { api, native, bridgeVersion: 2 })
+contextBridge.exposeInMainWorld('lambda', { api, native, bridgeVersion: 2 })
