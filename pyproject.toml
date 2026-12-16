@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "lambda"
+name = "soul-buddy"
 version = "0.1.0"
 description = "A usable mini WorkBuddy desktop coding agent (Electron + FastAPI + real LLM tool-calling loop)"
 requires-python = ">=3.13"
@@ -40,12 +40,12 @@ ragas-eval = [
 ]
 
 [tool.setuptools]
-packages = ["lambda_app", "lambda_app.providers", "lambda_app.tools",
-           "lambda_app.permissions", "lambda_app.context", "lambda_app.memory",
-           "lambda_app.skills", "lambda_app.mcp",
-           "lambda_app.experts", "lambda_app.knowledge",
-           "lambda_app.rubric",
-           "lambda_app.api", "lambda_app.api.routers"]
+packages = ["soul_buddy", "soul_buddy.providers", "soul_buddy.tools",
+           "soul_buddy.permissions", "soul_buddy.context", "soul_buddy.memory",
+           "soul_buddy.skills", "soul_buddy.mcp",
+           "soul_buddy.experts", "soul_buddy.knowledge",
+           "soul_buddy.rubric",
+           "soul_buddy.api", "soul_buddy.api.routers"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

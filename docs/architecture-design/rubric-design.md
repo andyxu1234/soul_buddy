@@ -24,7 +24,7 @@
 | G-2 | 判定依据是**客观信号**，不是模型自述 | 任一扣分项都能指出具体的 `call_id` / turn / 事件 |
 | G-3 | 不达标不静默通过 | `RunResult.rubric.passed == False` 且最终答复中显式声明未达标项 |
 | G-4 | 修不出结果时**可归因** | rubric 报告落盘，含每维度的原始信号值 |
-| G-5 | 成本可控、可关闭 | `LAMBDA_RUBRIC_MODE=off` 时行为与当前版本**完全一致** |
+| G-5 | 成本可控、可关闭 | `SOUL_RUBRIC_MODE=off` 时行为与当前版本**完全一致** |
 
 ### 1.2 非目标（明确不做）
 
@@ -44,10 +44,10 @@
 
 ### ADR-010：rubric 作为主循环的验收阶段，而非旁挂工具
 
-**决策**：在 `LambdaAgent.run()` 内、模型返回 `wants_tools == False`（想收尾）的那一刻插入验收阶段。
+**决策**：在 `SoulAgent.run()` 内、模型返回 `wants_tools == False`（想收尾）的那一刻插入验收阶段。
 
 **备选**：
-- (a) 包一层外部的 RubricAgent 去调用 LambdaAgent —— 拒绝：会丢失 turn 预算、事件流、权限上下文
+- (a) 包一层外部的 RubricAgent 去调用 SoulAgent —— 拒绝：会丢失 turn 预算、事件流、权限上下文
 - (b) 做成一个工具（`self_evaluate`）让模型主动调 —— 拒绝：模型可以选择不调，约束力为零
 - (c) 做成 SSE 侧的后处理 —— 拒绝：已经 `RUN_FINISHED` 了，没法让它重修
 
@@ -397,7 +397,7 @@ def can_retry(self, turn: int) -> bool:
 
 ```python
 # --- Runtime rubric self-verification ---------------------------------------
-RUBRIC_MODE = os.environ.get("LAMBDA_RUBRIC_MODE", "off")   # off | advisory | enforce
+RUBRIC_MODE = os.environ.get("SOUL_RUBRIC_MODE", "off")   # off | advisory | enforce
 RUBRIC_PASS_THRESHOLD = 70          # 0-100, quality 聚合阈值
 RUBRIC_MAX_RETRIES = 1              # 重修次数硬上限 (INV-17)
 RUBRIC_MIN_TURNS_LEFT = 3           # 重修后至少剩余多少轮,否则不重修
@@ -482,7 +482,7 @@ RUBRIC_DEGRADE_ON_NO_PROVIDER = True # provider 不可用/offline 时降级为�
 ### 新增文件布局
 
 ```
-lambda_app/rubric/
+soul_buddy/rubric/
 ├── __init__.py      # 导出 evaluate / RubricReport
 ├── model.py         # RunSignals · DimensionScore · RubricReport
 ├── signals.py       # from_events() -> RunSignals  (纯函数,零 I/O)
@@ -497,10 +497,10 @@ lambda_app/rubric/
 
 | 文件 | 改动 |
 |---|---|
-| `lambda_app/models.py` | `EventType` 新增 6 个；`RunResult` 新增可选 `rubric: dict \| None = None` |
-| `lambda_app/config.py` | §10 的 7 个常量 |
-| `lambda_app/agent.py` | 验收阶段插入（§8.1）；`_execute_governed` 三个早退分支补 `PERMISSION_DENIED` |
-| `lambda_app/prompts/__init__.py` | （可选）在 system prompt 里明示自检清单，降低重修率 |
+| `soul_buddy/models.py` | `EventType` 新增 6 个；`RunResult` 新增可选 `rubric: dict \| None = None` |
+| `soul_buddy/config.py` | §10 的 7 个常量 |
+| `soul_buddy/agent.py` | 验收阶段插入（§8.1）；`_execute_governed` 三个早退分支补 `PERMISSION_DENIED` |
+| `soul_buddy/prompts/__init__.py` | （可选）在 system prompt 里明示自检清单，降低重修率 |
 | `docs/README.md` | 文档导航加一行 |
 
 ---

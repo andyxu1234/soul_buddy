@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from lambda_app.context.tokens import estimate_tokens
-from lambda_app.knowledge.chunker import chunk_text
-from lambda_app.knowledge.parser import UnsupportedFileType, extract_text
-from lambda_app.knowledge.store import DEFAULT_KB_ID, KBStore
+from soul_buddy.context.tokens import estimate_tokens
+from soul_buddy.knowledge.chunker import chunk_text
+from soul_buddy.knowledge.parser import UnsupportedFileType, extract_text
+from soul_buddy.knowledge.store import DEFAULT_KB_ID, KBStore
 
 
 # --- chunker ----------------------------------------------------------------
@@ -127,7 +127,7 @@ class _FakeResp:
 
 
 def test_embedder_unavailable_message():
-    from lambda_app.knowledge import EmbeddingUnavailable, OpenAICompatibleEmbedder
+    from soul_buddy.knowledge import EmbeddingUnavailable, OpenAICompatibleEmbedder
     e = OpenAICompatibleEmbedder("", "", "")
     assert e.available() is False
     with pytest.raises(EmbeddingUnavailable):
@@ -135,7 +135,7 @@ def test_embedder_unavailable_message():
 
 
 def test_embedder_posts_batches_and_orders(monkeypatch):
-    import lambda_app.knowledge.embedder as mod
+    import soul_buddy.knowledge.embedder as mod
     calls = []
 
     def fake_post(url, json=None, headers=None, timeout=None):
@@ -146,7 +146,7 @@ def test_embedder_posts_batches_and_orders(monkeypatch):
             for i in range(len(inputs))]})
 
     monkeypatch.setattr(mod.httpx, "post", fake_post)
-    from lambda_app.knowledge import OpenAICompatibleEmbedder
+    from soul_buddy.knowledge import OpenAICompatibleEmbedder
     e = OpenAICompatibleEmbedder("https://api.example.com/v4", "k", "m")
     vecs = e.embed_documents(["a", "b", "c"])
     assert len(vecs) == 3 and vecs[0][0] == 0.0 and vecs[2][0] == 2.0
@@ -156,7 +156,7 @@ def test_embedder_posts_batches_and_orders(monkeypatch):
 
 
 def test_embedder_retries_on_5xx(monkeypatch):
-    import lambda_app.knowledge.embedder as mod
+    import soul_buddy.knowledge.embedder as mod
     state = {"n": 0}
 
     def fake_post(url, json=None, headers=None, timeout=None):
@@ -167,7 +167,7 @@ def test_embedder_retries_on_5xx(monkeypatch):
 
     monkeypatch.setattr(mod.httpx, "post", fake_post)
     monkeypatch.setattr(mod.time, "sleep", lambda s: None)
-    from lambda_app.knowledge import OpenAICompatibleEmbedder
+    from soul_buddy.knowledge import OpenAICompatibleEmbedder
     e = OpenAICompatibleEmbedder("https://x", "k", "m")
     assert e.embed_query("q") == [1.0]
     assert state["n"] == 3

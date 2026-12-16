@@ -1,6 +1,6 @@
 # 14 · 资料库 / RAG（knowledge）
 
-> 代码包：`lambda_app/knowledge/`
+> 代码包：`soul_buddy/knowledge/`
 > 功能模块：M13 资料库 ｜ 阶段：P6（2026-09 新增） ｜ 风险：中
 > **状态：🟢 已实现** —— 上传 → 解析 → 清洗 → 分块 → 向量化 → Milvus →
 > 混合检索 → 重排 → agentic 检索全链路；并带引用校验与离线评估闭环。
@@ -39,7 +39,7 @@
   升级 Docker standalone 只改 `MILVUS_URI=http://localhost:19530`，代码零改动（P0 spike 已在本机
   Windows/py3.13 冒烟验证）。
 - **元数据自包含**：`<home>/kb/kb.db`（stdlib sqlite3）+ `milvus.db` + `uploads/` 全在 kb/ 目录下，
-  可整目录备份/删除；不挂在 lambda.db 的 SQLAlchemy 上。
+  可整目录备份/删除；不挂在 soulbuddy.db 的 SQLAlchemy 上。
 - **id=default 的内置默认资料库** 首次启动自动创建（内置「Agent 技术考官」预设绑定它）；
   不可删除，可再建新库。
 - **混合检索 = dense + BM25 sparse + RRF**：`text` 字段用 Milvus BM25 Function 生成稀疏向量，
@@ -53,7 +53,7 @@
 - **引用可校验**：工具返回带机器可读 `citation_map`（编号→文档名>章节→原文），作为校验真值表；
   上层可对模型输出调 `validate_citations`（编号存在 + 引用片段与原块重合 ≥0.8）并走
   `degrade` 降级链（记 bad case → 重试 → 拒答），宁可拒答不给无法追溯的答案。
-- **离线评估**：`python -m lambda_app.knowledge.evaluation` 用零依赖词面检索器跑 `mini_eval`
+- **离线评估**：`python -m soul_buddy.knowledge.evaluation` 用零依赖词面检索器跑 `mini_eval`
   （含 must_refuse 无答案题），输出 Hit@K / MRR / 引用准确率 / 拒答率 / bad case 四分类；
   生产在接好 embedding 后对真实 `KnowledgeRetriever` 调用同一 `mini_eval`。
 - **降级策略**：pymilvus 未安装 → `MilvusUnavailable`（lazy client，不影响 sidecar 启动）；
@@ -90,15 +90,15 @@
 
 - **评测集**：`<home>/kb/evals/<kb_id>.json`，六类题型分层（factoid / multi_hop / paraphrase /
   numeric / must_refuse / confusable），块级 gold 标注支撑 nDCG；内容 hash 进报告保证跨时间可比。
-  造题：`python -m lambda_app.knowledge.eval_run gen --kb <id> -n 10`（LLM 出题 + 检索自检），
+  造题：`python -m soul_buddy.knowledge.eval_run gen --kb <id> -n 10`（LLM 出题 + 检索自检），
   也可手写 JSON。
-- **运行**：`python -m lambda_app.knowledge.eval_run run --kb <id> [--baseline 旧报告.json] [--no-ragas]`。
+- **运行**：`python -m soul_buddy.knowledge.eval_run run --kb <id> [--baseline 旧报告.json] [--no-ragas]`。
   带基线对比时任一关键指标下降超 0.05 非零退出（CI 守门）。
 - **指标三块分开看，永不合成总分**（检索决定上限，生成决定可信度）：
   - 检索层（自建）：Hit@K / Recall@K / MRR / nDCG@K / 延迟 p50/p95，按题型分桶；
   - 生成层（RAGAS，可选依赖 `ragas-eval`）：faithfulness / answer_relevancy /
-    context_recall / context_precision，judge 走 `LAMBDA_RAGAS_JUDGE_PROVIDER`
-    → `LAMBDA_RUBRIC_JUDGE_PROVIDER` → 会话 provider，建议用强模型（deepseek 级）；
+    context_recall / context_precision，judge 走 `SOUL_RAGAS_JUDGE_PROVIDER`
+    → `SOUL_RUBRIC_JUDGE_PROVIDER` → 会话 provider，建议用强模型（deepseek 级）；
   - 机械校验：引用可核验率（validate_citations）、拒答正确率（must_refuse）。
 - **报告**：`<home>/kb/evals/reports/<kb_id>/<时间戳>-<hash>.json`，界面「RAG评估」页可视化
   （运行 / 指标卡 / bad cases / 历史报告 / 取消 / 进度）。

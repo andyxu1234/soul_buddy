@@ -1,9 +1,9 @@
-site_name: Lambda 手册
+site_name: SoulBuddy 手册
 site_description: 一个"真能干活"的桌面 coding agent 的设计与实现（Electron + FastAPI + 真实 LLM tool-calling loop）
-site_url: https://andyxu1234.github.io/lambda/
+site_url: https://andyxu1234.github.io/soul_buddy/
 copyright: Copyright &copy; 2026 andyxu1234
-repo_url: https://github.com/andyxu1234/lambda
-repo_name: andyxu1234/lambda
+repo_url: https://github.com/andyxu1234/soul_buddy
+repo_name: andyxu1234/soul_buddy
 edit_uri: edit/main/docs/
 
 docs_dir: docs
@@ -68,6 +68,8 @@ nav:
       - Deep Agents 差距分析: architecture-design/deepagents-gap-analysis.md
       - Agent 设计范式: architecture-design/design-paradigm.md
       - 长期记忆 v3 设计: architecture-design/longterm-memory-v3-design.md
+      - 生产级 Agent 蓝图: architecture-design/production-agent-blueprint.md
+      - ADPS 模式选型手册: architecture-design/adps-pattern-selection.md
   - 知识积累:
       - LLM SDK 请求与响应解析: knowledge/sdk-request-response.md
   - 模块详解:

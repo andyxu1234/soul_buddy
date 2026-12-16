@@ -8,9 +8,9 @@ import tempfile
 
 import pytest
 
-from lambda_app.memory.longterm import (
+from soul_buddy.memory.longterm import (
     LongTermMemory, RawEvent, Candidate, Atom, new_id)
-from lambda_app.memory.recall import recall_for_prompt, _score
+from soul_buddy.memory.recall import recall_for_prompt, _score
 
 
 def make_db():
@@ -106,13 +106,13 @@ class _FakeStore:
 
 
 def _fake_event(seq, type_, data):
-    from lambda_app.models import Event
+    from soul_buddy.models import Event
     return Event(session_id="s1", sequence=seq, type=type_, data=data,
                  timestamp=100 + seq)
 
 
 def test_capture_incremental():
-    from lambda_app.memory.capture import capture_new
+    from soul_buddy.memory.capture import capture_new
     db = make_db()
     store = _FakeStore([
         _fake_event(1, "message", {"role": "user", "text": "请优化性能"}),
@@ -148,7 +148,7 @@ def test_recall_renders():
 
 
 def test_rerank_scores_well_ordered():
-    from lambda_app.memory.recall import Hit
+    from soul_buddy.memory.recall import Hit
     now = time.time()
     hi = _score(Hit(layer="atom", text="", score=0, ts=now,
                     importance="high", confidence="high"), 0, now)

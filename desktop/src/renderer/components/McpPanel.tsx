@@ -141,7 +141,7 @@ export function McpPanel({ onToast }: Props) {
           <div className="plugin-empty">
             <Icon name="plug" size={28} />
             <p>还没有 MCP 连接器</p>
-            <span>在 ~/.lambda_app/mcp.json 中配置 mcpServers</span>
+            <span>在 ~/.soul_buddy/mcp.json 中配置 mcpServers</span>
           </div>
         ) : (
           <div className="plugin-list">

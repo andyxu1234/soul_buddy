@@ -1,6 +1,6 @@
 # 10 · 上下文管理与上下文压缩（Context & Compact）
 
-> 代码包：`lambda_app/context/`（核心：`compact.py` + `summary.py` + `tokens.py` + `usage.py` + `prompt.py` + `externalize.py` + `__init__.py`）
+> 代码包：`soul_buddy/context/`（核心：`compact.py` + `summary.py` + `tokens.py` + `usage.py` + `prompt.py` + `externalize.py` + `__init__.py`）
 > 功能模块：M7 上下文管理 ｜ 阶段：P2（压缩加固 P0/P1，2026-09 二次加固）｜ 风险：中
 > **状态：🟢 已实现（P0–P5 全部交付；2026-09 完成「压缩落盘可回捞」二次加固：P0-1 落盘 / P0-2 durable 持久化 / P0-3 双通道触发 / P0-4 溢出回退 / P1-5 / P1-6 / P1-7 / P2-8 / P2-9）** —— 本文档由原「10 · 上下文管理」与「16 · Context Compact」合并而来，统一以当前代码为准；
 > 文中保留设计期约束（§3 仍然有效），「§4 深度解析」为已落地机制，行号以当前代码为准。
@@ -88,7 +88,7 @@ def needs_compact(tokens, model, fixed_overhead=0, provider_tokens=None,
     return basis + RESERVE_FOR_OUTPUT >= threshold
 ```
 
-`fixed_overhead` 是 **system prompt + 工具定义 + 图片 ref** 的估算 token，由 `LambdaAgent` 每轮算出：
+`fixed_overhead` 是 **system prompt + 工具定义 + 图片 ref** 的估算 token，由 `SoulAgent` 每轮算出：
 
 ```python
 ref_tokens = self._wire_ref_tokens(messages)          # 图片按分辨率另计
@@ -207,7 +207,7 @@ sequenceDiagram
 3. **双段格式**：一次调用同时产出 `summary` 与 `durable facts`，用 `---SUMMARY---` / `---DURABLE---` 分隔；无标记时整段当 summary（durable 保持上一轮值）。
 4. **durable 累积 + 持久化**：`previous_durable` 回喂给下一次摘要提示词（多次压缩不丢早期事实）；**P0-2 每次更新同步写 `<session>/durable.txt`**，进程重启后重建 controller 即从磁盘恢复。
 5. **P0-1 落盘可回捞**：`dropped` 以带 role 标记的文本**追加**写入 `<session>/history/<id>.txt`（独立目录，P2-8，不受 Externalizer 配额 LRU 影响），summary 消息末尾嵌入 `Full history saved to {path}; read_file it for details if needed.`，模型可 `read_file` 回捞；多次压缩**追加不覆盖**，带时间戳分段。落盘失败只 `on_event("history_offload_failed")`，绝不阻断（A12）。
-6. **P1-5 摘要预算可配置**：`max_tokens` 取 `config.SUMMARY_MAX_TOKENS`（默认 1024，可经 `LAMBDA_SUMMARY_MAX_TOKENS` 覆盖），长会话可调高保住早期上下文；**旧 summary 消息留在 leading 里，显式取出注入本次摘要输入**（链式累积，对齐 Octop，不丢历史摘要）。
+6. **P1-5 摘要预算可配置**：`max_tokens` 取 `config.SUMMARY_MAX_TOKENS`（默认 1024，可经 `SOUL_SUMMARY_MAX_TOKENS` 覆盖），长会话可调高保住早期上下文；**旧 summary 消息留在 leading 里，显式取出注入本次摘要输入**（链式累积，对齐 Octop，不丢历史摘要）。
 7. **物理隔离**：`durable_block` 存在 `CompactController` 上，由 `ContextLayer` 注册成独立的 system prompt 段（priority 95），**L1–L4 永远碰不到它**——「有损的消息压缩」不会伤到「无损的关键事实」。
 
 ### 4.3 硬上限预检与最后手段（P0-4）
@@ -245,7 +245,7 @@ flowchart TD
 sequenceDiagram
     autonumber
     participant U as 用户 / API
-    participant A as LambdaAgent.run()
+    participant A as SoulAgent.run()
     participant C as ContextLayer / CompactController
     participant P as Provider
 
@@ -458,4 +458,4 @@ buffer 里图片只是 `{"type": "image", "path": ...}` 轻引用，纯文本估
 - 主循环全景：[../architecture-design/agent-loop-map.md](../architecture-design/agent-loop-map.md)
 - 主循环模块：[06-agent.md](./06-agent.md) · 配置常量：[01-config.md](./01-config.md) · 事件：[03-events.md](./03-events.md) · 模块索引：[INDEX.md](./INDEX.md)
 - 设计约束来源：`docs/feasibility-analysis.md`（ADR-009 / INV-5）· `docs/implementation-plan.md` §11（A12 / A13 / A23 / BR-19）
-- **本次二次加固（P0-1/P0-2/P0-3/P0-4/P1-5/P1-6/P1-7/P2-8/P2-9）**：见改造工单 `C:\andy\codebase\Octop\lambda上下文压缩改造工单.md`（§0 硬约束：Compaction NEVER raises / pair-preserving / 双格式 / durable / externalize / hard-limit 行为保留）
+- **本次二次加固（P0-1/P0-2/P0-3/P0-4/P1-5/P1-6/P1-7/P2-8/P2-9）**：见改造工单 `C:\andy\codebase\Octop\soulbuddy上下文压缩改造工单.md`（§0 硬约束：Compaction NEVER raises / pair-preserving / 双格式 / durable / externalize / hard-limit 行为保留）

@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from lambda_app.config import KB_UPLOADS_DIR
-from lambda_app.knowledge import (
+from soul_buddy.config import KB_UPLOADS_DIR
+from soul_buddy.knowledge import (
     IngestWorker, KBStore, KBVectorStore, KnowledgeRetriever,
     RetrievalUnavailable,
 )
-from lambda_app.models import ToolResult
+from soul_buddy.models import ToolResult
 
 
 # --- 测试用确定性 embedder(字符 bigram 哈希,进程内一致) ---------------------
@@ -128,7 +128,7 @@ class TestFullChain:
         assert "不支持的文件类型" in failed["error"]
 
     def test_embedding_unavailable_is_actionable(self, tmp_path):
-        from lambda_app.knowledge import OpenAICompatibleEmbedder
+        from soul_buddy.knowledge import OpenAICompatibleEmbedder
         store = KBStore(tmp_path / "kb.db")
         kb = store.ensure_default_kb()
         vectors = KBVectorStore(str(tmp_path / "milvus.db"), dims=8)
@@ -159,7 +159,7 @@ class _FakeRetriever:
 
 
 def test_search_knowledge_tool_success():
-    from lambda_app.tools.knowledge import run_search_knowledge
+    from soul_buddy.tools.knowledge import run_search_knowledge
     result = run_search_knowledge({"query": "什么是RAG"},
                                   _Ctx(_FakeRetriever(), ["default"]))
     assert not result.is_error
@@ -168,13 +168,13 @@ def test_search_knowledge_tool_success():
 
 
 def test_search_knowledge_tool_no_binding():
-    from lambda_app.tools.knowledge import run_search_knowledge
+    from soul_buddy.tools.knowledge import run_search_knowledge
     result = run_search_knowledge({"query": "x"}, _Ctx(None, []))
     assert result.is_error
 
 
 def test_search_knowledge_tool_empty_result():
-    from lambda_app.tools.knowledge import run_search_knowledge
+    from soul_buddy.tools.knowledge import run_search_knowledge
 
     class Empty:
         def search(self, query, kb_ids, top_k=5):
@@ -193,10 +193,10 @@ def test_agent_filters_search_knowledge_by_binding(make_agent):
 
     def capture(req):
         captured.append([t.name for t in req.tools])
-        from lambda_app.providers.base import ModelTurn
+        from soul_buddy.providers.base import ModelTurn
         return ModelTurn(text="ok")
 
-    from lambda_app.providers.offline import OfflineProvider
+    from soul_buddy.providers.offline import OfflineProvider
     provider = OfflineProvider()
     agent.provider = provider
 
@@ -208,7 +208,7 @@ def test_agent_filters_search_knowledge_by_binding(make_agent):
     assert captured and "search_knowledge" not in captured[0]
 
     # 绑定专家+知识库:出现
-    from lambda_app.experts import Expert
+    from soul_buddy.experts import Expert
     agent.expert = Expert(id="e", name="考官", system_prompt="x")
     agent.kb_ids = ["default"]
     agent.knowledge = _FakeRetriever()

@@ -171,7 +171,7 @@ export function RubricPanel({ onToast }: Props) {
             <Icon name="shield" size={28} />
             <p>还没有 Rubric 报告</p>
             <span>
-              设置 <code>LAMBDA_RUBRIC_MODE=advisory</code>（或 <code>enforce</code>）后
+              设置 <code>SOUL_RUBRIC_MODE=advisory</code>（或 <code>enforce</code>）后
               跑一次会话即可产出报告
             </span>
           </div>
@@ -360,7 +360,7 @@ export function RubricPanel({ onToast }: Props) {
                 </div>
                 <p className="rb-note">
                   每个模型只和「同一把尺子」比较：打分模型列即该组报告实际使用的
-                  judge（配置 <code>LAMBDA_RUBRIC_JUDGE_PROVIDER</code> 可固定它）。
+                  judge（配置 <code>SOUL_RUBRIC_JUDGE_PROVIDER</code> 可固定它）。
                 </p>
               </section>
             )}

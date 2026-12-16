@@ -1,10 +1,10 @@
 """在线回流测试:事件记录 / 引用回填 / 聚合指标。"""
 import pytest
 
-from lambda_app.knowledge import online
-from lambda_app.knowledge.store import KBStore
-from lambda_app.models import SessionRecord
-from lambda_app.storage import SessionStore
+from soul_buddy.knowledge import online
+from soul_buddy.knowledge.store import KBStore
+from soul_buddy.models import SessionRecord
+from soul_buddy.storage import SessionStore
 
 
 @pytest.fixture

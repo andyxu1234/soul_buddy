@@ -2,7 +2,7 @@
  *
  * Verifies the highest-risk packaging concern: that the onefile bundle
  * includes every lazily-imported module (providers, mcp, skills, sqlalchemy)
- * and still prints LAMBDA_READY + serves the API + same-origin UI.
+ * and still prints SOULBUDDY_READY + serves the API + same-origin UI.
  *
  *   node scripts/smoke_exe.cjs
  */
@@ -14,7 +14,7 @@ const crypto = require('node:crypto')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..', '..')
-const EXE = path.join(ROOT, 'dist', 'lambda_sidecar.exe')
+const EXE = path.join(ROOT, 'dist', 'soul_sidecar.exe')
 const RENDERER = path.join(__dirname, '..', 'out', 'renderer')
 
 function getFreePort() {
@@ -65,13 +65,13 @@ async function main() {
       const s = d.toString()
       buf += s
       process.stdout.write(`[exe] ${s}`)
-      if (buf.includes('LAMBDA_READY')) {
+      if (buf.includes('SOULBUDDY_READY')) {
         clearTimeout(t)
         resolve()
       }
     })
     proc.stderr.on('data', (d) => process.stderr.write(`[exe!] ${d}`))
-    proc.on('exit', (c) => { if (!buf.includes('LAMBDA_READY')) reject(new Error(`exited early code=${c}`)) })
+    proc.on('exit', (c) => { if (!buf.includes('SOULBUDDY_READY')) reject(new Error(`exited early code=${c}`)) })
   })
 
   try {

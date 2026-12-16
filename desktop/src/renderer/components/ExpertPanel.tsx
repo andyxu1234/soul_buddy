@@ -277,7 +277,7 @@ function ExpertForm({
                 />
                 <div>
                   <div className="radio-label">叠加模式</div>
-                  <div className="radio-desc">保留 Lambda 核心身份，专家设定追加在后。适合编码/架构类专家。</div>
+                  <div className="radio-desc">保留 SoulBuddy 核心身份，专家设定追加在后。适合编码/架构类专家。</div>
                 </div>
               </label>
               <label className="radio-item">

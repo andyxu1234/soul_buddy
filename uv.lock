@@ -2360,7 +2360,7 @@ wheels = [
 ]
 
 [[package]]
-name = "lambda"
+name = "soul-buddy"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

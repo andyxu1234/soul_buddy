@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""生成 lambda_app 架构图：01 整体架构 / 02 分层依赖 / 06 里程碑"""
+"""生成 soul_buddy 架构图：01 整体架构 / 02 分层依赖 / 06 里程碑"""
 import os
 
-OUT = r"C:\andy\codebase\lambda_app\docs\diagrams"
+OUT = r"C:\andy\codebase\soul_buddy\docs\diagrams"
 FONT = "'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Microsoft YaHei', 'SimHei', sans-serif"
 C = {"blue": "#2563eb", "orange": "#ea580c", "green": "#16a34a",
      "purple": "#9333ea", "red": "#dc2626", "gray": "#6b7280"}
@@ -72,7 +72,7 @@ def write(name, lines):
 
 # ============================ 01 整体架构 ============================
 def g01():
-    o = header(1000, 780, "lambda_app 整体架构 · 进程与部署视图",
+    o = header(1000, 780, "soul_buddy 整体架构 · 进程与部署视图",
                "Electron 桌面壳（Node） + FastAPI sidecar（Python 单进程 workers=1） + 可切换 LLM Provider；依据 feasibility-analysis D1–D5 修订版")
 
     # ① Electron
@@ -166,7 +166,7 @@ def g01():
 
 # ============================ 02 分层与依赖 ============================
 def g02():
-    o = header(1000, 720, "lambda_app 后端分层与依赖方向",
+    o = header(1000, 720, "soul_buddy 后端分层与依赖方向",
                "D1 修订：permissions/ 提升为与 tools/ 平级的顶层包；agent.py 是唯一编排者；只抽象真正会变的三处（ADR-004）")
 
     # 交付层
@@ -178,7 +178,7 @@ def g02():
     o.append(rct(340, 190, 320, 76, "#ffffff", "#93b4f5"))
     o.append(rct(346, 196, 308, 64, "#eff6ff", "#bfdbfe", 6, 1.2))
     o.append(txt(500, 216, "② 编排层 · agent.py", 12, "#1d4ed8", "middle", "600"))
-    o.append(txt(500, 238, "LambdaAgent.run()", 15, "#111827", "middle", "600"))
+    o.append(txt(500, 238, "SoulAgent.run()", 15, "#111827", "middle", "600"))
     o.append(txt(500, 254, "工具串行 · 轮次控制 · 循环保护", 10, "#6b7280", "middle"))
 
     # 领域层
@@ -235,7 +235,7 @@ def g02():
 
 # ============================ 06 里程碑 ============================
 def g06():
-    o = header(1000, 470, "lambda_app 里程碑路线图（feasibility §4.3 重排后）",
+    o = header(1000, 470, "soul_buddy 里程碑路线图（feasibility §4.3 重排后）",
                "执行顺序：P0 → P1 → ★P1.5 打包 Spike → P2 → ★P4 桌面壳 → P3 记忆 → P5 skills/MCP + 正式打包")
 
     x0, x1 = 200.0, 940.0

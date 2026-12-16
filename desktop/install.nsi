@@ -1,10 +1,10 @@
-!define APPNAME "Lambda"
+!define APPNAME "SoulBuddy"
 !define APPVERSION "0.1.0"
-!define PUBLISHER "Lambda"
+!define PUBLISHER "soul_buddy"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}"
 
 Name "${APPNAME} ${APPVERSION}"
-OutFile "release\Lambda-${APPVERSION}-setup.exe"
+OutFile "release\SoulBuddy-${APPVERSION}-setup.exe"
 InstallDir "$LOCALAPPDATA\${APPNAME}"
 RequestExecutionLevel user
 
@@ -18,8 +18,8 @@ Section "Install"
 
   ; Start menu + desktop shortcuts
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
-  CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\Lambda.exe"
-  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\Lambda.exe"
+  CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\SoulBuddy.exe"
+  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\SoulBuddy.exe"
 
   ; Uninstaller
   WriteUninstaller "$INSTDIR\uninstall.exe"

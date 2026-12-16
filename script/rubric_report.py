@@ -1,6 +1,6 @@
 """Aggregate persisted rubric reports into the §7.3 AI-eval metrics.
 
-The runtime rubric (lambda_app/rubric/) drops one JSON report per run under
+The runtime rubric (soul_buddy/rubric/) drops one JSON report per run under
 ``<session_dir>/rubric/<request_id>.json``. This script walks every session,
 aggregates those reports, and renders the metrics defined in
 ``docs/test-analysis.md §7.3`` — turning them from target values into
@@ -22,15 +22,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from lambda_app import config  # noqa: E402
-from lambda_app.rubric.reports import list_reports as _list_reports  # noqa: E402
-from lambda_app.rubric.reports import summarise as _summarise  # noqa: E402
+from soul_buddy import config  # noqa: E402
+from soul_buddy.rubric.reports import list_reports as _list_reports  # noqa: E402
+from soul_buddy.rubric.reports import summarise as _summarise  # noqa: E402
 
 
 def find_reports(home: Path) -> list[dict]:
     """Every rubric report on disk, newest first (legacy flat shape).
 
-    Thin shim over the shared scanner so the CLI keeps reading ``~/.lambda_app``
+    Thin shim over the shared scanner so the CLI keeps reading ``~/.soul_buddy``
     (or ``--home``) while the REST router reads ``config.PROJECTS_DIR``. The
     returned dicts are the raw report bodies with ``_path`` attached, which is
     what the historical callers expect.
@@ -117,7 +117,7 @@ def render(summary: dict) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", default=str(config.HOME),
-                        help="LAMBDA_HOME (default: %(default)s)")
+                        help="SOUL_BUDDY_HOME (default: %(default)s)")
     parser.add_argument("--out", help="write the Markdown report to this path")
     parser.add_argument("--json", action="store_true",
                         help="print the raw summary as JSON")
@@ -126,7 +126,7 @@ def main() -> int:
     reports = find_reports(Path(args.home))
     if not reports:
         message = (f"在 {args.home} 下没有找到 rubric 报告。\n"
-                   "提示：需要 LAMBDA_RUBRIC_MODE=advisory 或 enforce 跑过会话后才有数据。")
+                   "提示：需要 SOUL_RUBRIC_MODE=advisory 或 enforce 跑过会话后才有数据。")
         print(message)
         if args.out:
             Path(args.out).write_text(message + "\n", encoding="utf-8")

@@ -4,9 +4,9 @@ Run from the project root (the script resolves its own location):
 
     python build/build_sidecar.py
 
-Produces ``dist/lambda_sidecar.exe`` (onefile). In packaged mode the Electron
+Produces ``dist/soul_sidecar.exe`` (onefile). In packaged mode the Electron
 shell spawns this executable directly; in dev it falls back to
-``python -m lambda_app.api``.
+``python -m soul_buddy.api``.
 
 Design notes
 ------------
@@ -32,7 +32,7 @@ ENTRY = ROOT / "build" / "sidecar_entry.py"
 ARGS = [
     "-m", "PyInstaller",
     "--onefile",
-    "--name", "lambda_sidecar",
+    "--name", "soul_sidecar",
     "--console",
     "--noconfirm",
     "--clean",
@@ -51,13 +51,13 @@ ARGS = [
     "--exclude-module", "tkinter",
     "--exclude-module", "unittest",
     # Lazily-imported modules: force inclusion
-    "--hidden-import", "lambda_app.providers.deepseek",
-    "--hidden-import", "lambda_app.providers.anthropic",
-    "--hidden-import", "lambda_app.providers.openai_chat",
-    "--hidden-import", "lambda_app.providers.offline",
-    "--hidden-import", "lambda_app.memory.db",
-    "--hidden-import", "lambda_app.mcp.connector",
-    "--hidden-import", "lambda_app.skills.registry",
+    "--hidden-import", "soul_buddy.providers.deepseek",
+    "--hidden-import", "soul_buddy.providers.anthropic",
+    "--hidden-import", "soul_buddy.providers.openai_chat",
+    "--hidden-import", "soul_buddy.providers.offline",
+    "--hidden-import", "soul_buddy.memory.db",
+    "--hidden-import", "soul_buddy.mcp.connector",
+    "--hidden-import", "soul_buddy.skills.registry",
     str(ENTRY),
 ]
 

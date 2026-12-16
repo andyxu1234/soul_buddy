@@ -1,4 +1,4 @@
-# lambda_app 实施计划
+# soul_buddy 实施计划
 
 > 主文档。动手前请完整读一遍。
 > 配套：[learn-workbuddy-mapping.md](architecture-design/learn-workbuddy-mapping.md)（章节对照表）
@@ -67,8 +67,8 @@ Tauri 省下的 100MB 相对于总包体不是决定性优势，而 Rust 学习�
 Electron 主进程
   1. token = randomBytes(32).toString("hex")
   2. port = await getFreePort()            // net.createServer().listen(0)
-  3. spawn(python, ["-m", "lambda_app.api", "--port", port, "--token", token])
-  4. 读 stdout，等到 "LAMBDA_READY"
+  3. spawn(python, ["-m", "soul_buddy.api", "--port", port, "--token", token])
+  4. 读 stdout，等到 "SOULBUDDY_READY"
   5. BrowserWindow 载入 /bootstrap?token=xxx
      → 后端校验 → 设 httpOnly cookie → 302 重定向到 /
 ```
@@ -156,7 +156,7 @@ Electron 主进程
 for event in runtime.events.subscribe():
     self.wfile.write(event.to_sse())
 
-# ✅ lambda_app —— 按 session 过滤
+# ✅ soul_buddy —— 按 session 过滤
 @router.get("/sessions/{session_id}/events")
 async def stream(session_id: str, request: Request):
     return EventSourceResponse(
@@ -174,16 +174,16 @@ async def _gen(session_id, request):
 
 ## 4. 目录结构
 
-### 4.1 后端 `lambda_app/`
+### 4.1 后端 `soul_buddy/`
 
 ```
-lambda_app/
+soul_buddy/
 ├── pyproject.toml                    # fastapi uvicorn sqlalchemy httpx anthropic openai
 │                                     #   ⚠️ A23：默认**不装 tiktoken**，改用启发式估算
 ├── .env.example                      # DEEPSEEK_API_KEY / ANTHROPIC_API_KEY / OPENAI_API_KEY
 ├── README.md
 │
-├── lambda_app/
+├── soul_buddy/
 │   ├── config.py                     ~110   Settings + 目录布局 + CONTEXT_WINDOW（按模型名）/ 配额 / 并发上限
 │   ├── models.py                     ~120   SessionRecord / ToolResult / Event / PermissionRequest
 │   ├── events.py                     ~90    EventBus.subscribe(session_id) + to_sse()
@@ -239,7 +239,7 @@ lambda_app/
 └── tests/                            ~1800  pytest，全部可离线跑（含 §4.12 新增 12 条安全用例）
 ```
 
-### 4.2 桌面壳 `lambda_app/desktop/`
+### 4.2 桌面壳 `soul_buddy/desktop/`
 
 ```
 desktop/
@@ -318,7 +318,7 @@ class Provider(ABC):
 ### 5.2 真 LLM loop（替换 `_plan()` 正则）
 
 ```python
-class LambdaAgent:
+class SoulAgent:
     def __init__(self, storage, tools, events, audit,
                  provider: Provider, permissions, memory, context): ...
 
@@ -440,7 +440,7 @@ def scan_paths(cmd: str, cwd: Path, root: Path) -> ScanResult:
 
 **A26 —— 减少打扰的机制（已收紧）**：
 
-- 存储：`~/.lambda_app/permissions.json`（**不写进用户 workspace**，避免污染仓库 / 被 agent 自读自改）
+- 存储：`~/.soul_buddy/permissions.json`（**不写进用户 workspace**，避免污染仓库 / 被 agent 自读自改）
 - 粒度：**仅目录级**，且**仅对 write / edit 生效**；**bash 类一律不记忆**（命令变体太多，误放行风险高）
 - 有效期：**30 天**过期，到期重新询问
 - 撤销：UI 设置页逐条删除 / `DELETE /api/v1/permissions/rules/{id}` / 直接改 json
@@ -552,7 +552,7 @@ generate_summary 失败
 **目标**：真模型 → 真调 bash → 真返回结果 → **真落盘可回放**。
 
 任务清单（**A01 增补第 3、7 项**）：
-1. 建仓 `lambda_app/`，Python 3.13 venv，装依赖（**A23：不装 tiktoken**）
+1. 建仓 `soul_buddy/`，Python 3.13 venv，装依赖（**A23：不装 tiktoken**）
 2. `config.py` + `models.py`（目录布局、SessionRecord、CONTEXT_WINDOW）
 3. **`storage.py` 最小版（A01）**：JSONL transcript + SessionRecord + 尾部截断恢复 —— SQLite 延后到 P3
 4. 抄 `providers/base.py` + `deepseek.py` + `offline.py`
@@ -563,7 +563,7 @@ generate_summary 失败
 
 **验收**：
 ```bash
-python -m lambda_app.api --port 8765
+python -m soul_buddy.api --port 8765
 curl -X POST http://127.0.0.1:8765/api/v1/runs \
   -H "Content-Type: application/json" \
   -d '{"prompt":"列出当前目录下的文件"}'
@@ -599,7 +599,7 @@ curl -X POST http://127.0.0.1:8765/api/v1/runs \
 - 访问 `../../etc/passwd` → 被 deny
 - **`bash: cat C:\Users\xxx\.ssh\id_rsa` → 被 DENY 且不弹窗**（A06，本阶段最重要的验收项）
 - **`rm  -rf /tmp/x`（多空格）→ 被 DENY**（A05）
-- `python -c "from lambda_app.audit import verify; print(verify())"` → `True`
+- `python -c "from soul_buddy.audit import verify; print(verify())"` → `True`
 - 手动篡改一行审计记录 → `verify()` → `False`（证明链有效）
 
 ---
@@ -672,7 +672,7 @@ curl -X POST http://127.0.0.1:8765/api/v1/runs \
 2. `electron/main.ts`：token → 随机端口 → spawn → 等 READY → 建窗口
    - **A18 进程清理四重保障**：`before-quit` → `/api/v1/shutdown`；树杀（`tree-kill` / `taskkill /f /t`）；
      `runtime.json` 记录 pid+port，启动时探测复用或换端口；sidecar 父进程看门狗
-   - **A09**：token 一次性，stdout 只输出 `LAMBDA_READY`，日志脱敏
+   - **A09**：token 一次性，stdout 只输出 `SOULBUDDY_READY`，日志脱敏
 3. `electron/preload.ts`：contextIsolated 安全桥
 4. `api/main.py`：静态托管前端 + `/bootstrap` cookie 握手（**一次性 + 30s + SameSite=Strict**）
 5. `routers/events.py`：SSE 按 session（snapshot-first + `Last-Event-ID`）
@@ -786,7 +786,7 @@ def test_unresolvable_command_is_ask_only():
 
 ```bash
 # 1. 建仓
-cd C:/andy/codebase/lambda_app
+cd C:/andy/codebase/soul_buddy
 git init
 
 # 2. venv（Python 3.13）
@@ -812,8 +812,8 @@ OPENAI_API_KEY=
 OPENAI_BASE_URL=
 OPENAI_CHAT_MODEL=
 
-# 状态目录（默认 ~/.lambda_app）
-LAMBDA_HOME=
+# 状态目录（默认 ~/.soul_buddy）
+SOUL_BUDDY_HOME=
 ```
 
 ---
@@ -880,7 +880,7 @@ LAMBDA_HOME=
 落地：验收口径改为**权限决策日志**判定，不依赖模型自述；用例 TC-AI-04。
 
 **A09｜bootstrap token：一次性 + 30s + 脱敏。**
-决策：内存存 `sha256(token)`，命中即作废；未使用超 30s 失效；重放 → 401 + `bootstrap_replay` 审计；cookie `sb_session`（httpOnly + SameSite=Strict + Path=/ + 会话 cookie）；stdout 只输出 `LAMBDA_READY`；日志统一 redaction；校验 `Host`/`Origin` 为 `127.0.0.1`（防 DNS rebinding）。
+决策：内存存 `sha256(token)`，命中即作废；未使用超 30s 失效；重放 → 401 + `bootstrap_replay` 审计；cookie `sb_session`（httpOnly + SameSite=Strict + Path=/ + 会话 cookie）；stdout 只输出 `SOULBUDDY_READY`；日志统一 redaction；校验 `Host`/`Origin` 为 `127.0.0.1`（防 DNS rebinding）。
 理由：token 出现在 URL 中，可能被日志/历史留存；一次性是最小成本的最大保护。
 落地：§5.6 / §6 P4；BR-23；用例 TC-M9-007。
 
@@ -913,7 +913,7 @@ LAMBDA_HOME=
 
 **A15｜外部化文件：配额 + LRU 清理（裁剪版，不做 lease）。**
 决策：单会话 ≤ 200MB 或 ≤ 500 文件，全局 ≤ 2GB；超配额 LRU 删最旧；启动时 + 每 24h 扫描；会话删除即删；compact 摘要化后标记 `reclaimable`；清理入审计。
-理由：s13 的 lease/对账机制对这个规模过重，但完全不清理会让 `~/.lambda_app` 无限增长。配额 + LRU 是 20 行能解决的 80% 问题。
+理由：s13 的 lease/对账机制对这个规模过重，但完全不清理会让 `~/.soul_buddy` 无限增长。配额 + LRU 是 20 行能解决的 80% 问题。
 落地：`context/externalize.py`；BR-24；用例 TP-M7-13。
 
 **A16｜并发 ask：串行单队列。**
@@ -944,7 +944,7 @@ LAMBDA_HOME=
 ### D 组：测试与环境（A21–A26）
 
 **A21｜offline provider 脚本化（P0 必交付）。**
-决策：`set_script(list[ModelTurn | Callable[[ProviderRequest], ModelTurn]])` + `set_default(turn)` + `LAMBDA_OFFLINE_SCRIPT=<path.json>` 文件加载 + 耗尽记 `script_exhausted`。
+决策：`set_script(list[ModelTurn | Callable[[ProviderRequest], ModelTurn]])` + `set_default(turn)` + `SOUL_OFFLINE_SCRIPT=<path.json>` 文件加载 + 耗尽记 `script_exhausted`。
 理由：没有它，loop 的循环/降级/终止逻辑无法离线回归，只能靠真模型人肉验证——回归成本会随用例数线性爆炸。这是**测试可行性的前置条件**，不是锦上添花。
 落地：`providers/offline.py`；BR-29；`tests/test_offline_script.py`。
 
@@ -969,7 +969,7 @@ LAMBDA_HOME=
 落地：`tools/fs.py`；BR-22；用例 TC-M3-016（新增）+ TP-M3-13。
 
 **A26｜权限记忆：收紧粒度 + 明确生命周期。**
-决策：存 `~/.lambda_app/permissions.json`（**不进用户 workspace**）；**仅目录级**、**仅 write/edit**、**bash 一律不记忆**；30 天过期；撤销三入口（UI 设置页 / `DELETE /api/v1/permissions/rules/{id}` / 直接改 json）；命中放行必写审计（含 `rule_id`）；hard_deny 与越界 DENY 永不进记忆。
+决策：存 `~/.soul_buddy/permissions.json`（**不进用户 workspace**）；**仅目录级**、**仅 write/edit**、**bash 一律不记忆**；30 天过期；撤销三入口（UI 设置页 / `DELETE /api/v1/permissions/rules/{id}` / 直接改 json）；命中放行必写审计（含 `rule_id`）；hard_deny 与越界 DENY 永不进记忆。
 理由：原计划"始终允许该目录写操作"表述模糊，若扩展到 bash 则等于给命令变体开后门（bash 命令变体无穷多，目录级记忆无法覆盖语义）。不写进 workspace 是避免污染用户仓库、也避免被 agent 自己读改。
 落地：`permissions/memory.py`；BR-25；用例 TC-M4-010/013 + TP-M4-17。
 
@@ -986,7 +986,7 @@ LAMBDA_HOME=
 
 **B01｜截断攻击：anchor 双写 + 交叉校验，并明确威胁模型边界。**
 决策：① anchor 由**单文件**改为**双写**——`audit.anchor`（文件）+ SQLite `audit_head` 表（P3 起；P1 阶段退化为 `audit.anchor.bak`）；② 启动时 anchor 丢失 → 先用备份/SQLite 恢复，若恢复值 `seq > 链尾 seq` → **判 TAMPERED**（说明链尾被截断），不再无条件重建；③ 若两者皆无 → 才走 DEGRADED 重建。
-**威胁模型声明（重要）**：审计链的目标是**防误操作、防软件 bug、提供可观测性**，**不是防"已具备 `~/.lambda_app` 写权限的本地攻击者"**——那个攻击者可以直接删掉整个审计目录、改二进制、或关掉进程，任何链式结构都无法防御。因此能同时抹除 audit + anchor + SQLite 的场景**明确列为不防御**。
+**威胁模型声明（重要）**：审计链的目标是**防误操作、防软件 bug、提供可观测性**，**不是防"已具备 `~/.soul_buddy` 写权限的本地攻击者"**——那个攻击者可以直接删掉整个审计目录、改二进制、或关掉进程，任何链式结构都无法防御。因此能同时抹除 audit + anchor + SQLite 的场景**明确列为不防御**。
 理由：R01 成立（删 anchor + 删链尾确实能绕过），但否定"为它引入重量级方案"（如远程锚定、TPM、仅追加存储）——成本与收益严重不匹配。双写把攻击面从 1 处提到 2–3 处，且**顺带解决了真正的现实问题**：误删/磁盘错误/写一半崩溃导致的静默重建。
 被否选项：把 anchor 写进用户 workspace（会被 agent 自己读到并改，更糟）；整链签名（密钥存哪？同样可被删）。
 落地：`audit.py`；ADR-010；新增 INV-12；用例 TC-M5-012（改写）。
@@ -1035,7 +1035,7 @@ LAMBDA_HOME=
 ### G 组：遗漏场景（B09–B10）
 
 **B09｜新增 M12「安装与生命周期」模块（5 条用例）。**
-决策：接受 R09，桌面应用必须有安装/升级/卸载覆盖。纳入：① 覆盖安装（升级）后 `~/.lambda_app` 数据完整保留（会话 / 权限规则 / 审计链）；② 卸载后残留清理范围；③ 首次启动目录初始化与权限不足时的降级提示；④ 安装在无写权限目录（Program Files）时的行为；⑤ 旧版审计链格式兼容（`version` 字段 + 迁移路径）。
+决策：接受 R09，桌面应用必须有安装/升级/卸载覆盖。纳入：① 覆盖安装（升级）后 `~/.soul_buddy` 数据完整保留（会话 / 权限规则 / 审计链）；② 卸载后残留清理范围；③ 首次启动目录初始化与权限不足时的降级提示；④ 安装在无写权限目录（Program Files）时的行为；⑤ 旧版审计链格式兼容（`version` 字段 + 迁移路径）。
 理由：原生 P5 是 8–12 天的深水区，只有 6 条用例覆盖明显不足；而这 5 个场景恰恰是"用户第一次用就崩"的高发区。
 落地：新增模块 M12；用例 TC-M12-001~005；P5 验收补充"升级后数据不丢"。
 
@@ -1048,7 +1048,7 @@ LAMBDA_HOME=
 ### H 组：实现细节修正（B11–B16）
 
 **B11｜token 时效与冷启动解耦：从 READY 起算 60s，且先握手再建窗口。**
-决策：① 30s → **60s**，且计时**从 sidecar 输出 `LAMBDA_READY` 那一刻开始**（不是进程启动）；② Electron 收到 READY 后**先完成 `/bootstrap` 握手，再创建窗口**。
+决策：① 30s → **60s**，且计时**从 sidecar 输出 `SOULBUDDY_READY` 那一刻开始**（不是进程启动）；② Electron 收到 READY 后**先完成 `/bootstrap` 握手，再创建窗口**。
 理由：R11 命中打包场景——PyInstaller onefile 首次启动解压常达 20–60s，若从进程启动计时必然踩线。真正的保护是"一次性"，时效只是兜底，把兜底做成故障源是设计错误。
 落地：`api/main.py` + `electron/main.ts`；BR-23 修订 + BR-36；用例 TC-M9-007 补时序断言。
 

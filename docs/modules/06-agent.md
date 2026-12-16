@@ -1,6 +1,6 @@
 # 06 · Agent 执行循环
 
-> 代码包：`lambda_app/agent.py`
+> 代码包：`soul_buddy/agent.py`
 > 功能模块：M2 Agent 执行循环 ｜ 阶段：P0 ｜ 风险：高
 > **状态：🟢 已实现（P0–P5 全部交付，2026-09）** —— 本文档保留设计期规划与约束（§3 仍然有效）；
 > 文中行数为当时估算，「§4 实现要点 / TODO」为规划清单，现状一律以代码与下列深度文档为准。
@@ -14,7 +14,7 @@
 | `agent.py` | ~280 | 真 LLM tool-calling loop（+ budget warning / 工具串行） |
 
 ## 3. 设计决策与约束
-- 真模型循环替正则：LambdaAgent.run()（README 核心决策）
+- 真模型循环替正则：SoulAgent.run()（README 核心决策）
 - 工具串行执行，避免写冲突与审计乱序（BR-27 / A16）
 - MAX_TURNS=40；第 32 轮发 turn_budget_warning；达上限保留副作用、不自动回滚（BR-01 / BR-28 / A11）
 - deny 不中断循环，作为 tool_result 内容返回模型（BR-18）

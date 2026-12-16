@@ -33,7 +33,7 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lambda Agent 循环全景图</title>
+<title>SoulBuddy Agent 循环全景图</title>
 <style>
 :root {
   --primary: #3f51b5;

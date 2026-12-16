@@ -25,12 +25,12 @@ import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, r"C:\andy\codebase\lambda_app")
+sys.path.insert(0, r"C:\andy\codebase\soul_buddy")
 
-from lambda_app.rubric import evaluate  # noqa: E402
-from lambda_app.rubric.judge import evaluate_quality_by_llm  # noqa: E402
-from lambda_app.rubric.model import RunSignals  # noqa: E402
-from lambda_app.rubric.policy import RubricPolicy  # noqa: E402
+from soul_buddy.rubric import evaluate  # noqa: E402
+from soul_buddy.rubric.judge import evaluate_quality_by_llm  # noqa: E402
+from soul_buddy.rubric.model import RunSignals  # noqa: E402
+from soul_buddy.rubric.policy import RubricPolicy  # noqa: E402
 
 _out: list[str] = []
 
@@ -101,5 +101,5 @@ async def main() -> None:
 
 
 asyncio.run(main())
-Path(r"C:\andy\codebase\lambda_app\.live_out.txt").write_text(
+Path(r"C:\andy\codebase\soul_buddy\.live_out.txt").write_text(
     "\n".join(_out), encoding="utf-8")

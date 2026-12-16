@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import pytest
 
-from lambda_app.skills.model import Skill, SkillPermissions
-from lambda_app.skills.registry import SkillRegistry, authorize_skill_tool
-from lambda_app.mcp.grant import (
+from soul_buddy.skills.model import Skill, SkillPermissions
+from soul_buddy.skills.registry import SkillRegistry, authorize_skill_tool
+from soul_buddy.mcp.grant import (
     MCPPermissionError, MCPPermissionGrant, NO_MCP_PERMISSIONS,
 )
-from lambda_app.artifacts import (
+from soul_buddy.artifacts import (
     artifacts_from_session, create_artifact_card, format_size,
 )
 

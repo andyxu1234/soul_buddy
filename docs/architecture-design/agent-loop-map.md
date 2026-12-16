@@ -2,7 +2,7 @@
 
 > 基线：`main@e0fc357`，2026-09-13 梳理。
 > 本文回答一个问题：**从用户按下回车到 Run 结束，代码里所有可能发生的事、所有循环、所有分支、所有退出路径是什么。**
-> 代码入口：`lambda_app/agent.py`（`LambdaAgent.run`）；配套：`permissions/`、`tools/registry.py`、`context/compact.py`、`subagents/runner.py`、`api/routers/runs.py`。
+> 代码入口：`soul_buddy/agent.py`（`SoulAgent.run`）；配套：`permissions/`、`tools/registry.py`、`context/compact.py`、`subagents/runner.py`、`api/routers/runs.py`。
 
 ## 0. 文件 → 职责速查
 
@@ -143,7 +143,7 @@ flowchart LR
             R4["GET /sessions/:sid/events<br/>SSE"]
         end
         RT["Runtime 单例<br/>registry / gate / db / mcp"]
-        AG["LambdaAgent.run 主循环"]
+        AG["SoulAgent.run 主循环"]
         GATE["PermissionGate<br/>FIFO + 300s + deny_rest/allow_rest"]
         POL["PermissionPolicy 规则表"]
         CTX["ContextLayer<br/>CompactController + PromptPlanner<br/>+ memory/durable 段"]
@@ -236,7 +236,7 @@ stateDiagram-v2
 
 ---
 
-## 4. 主循环详细流程图（`LambdaAgent.run`）
+## 4. 主循环详细流程图（`SoulAgent.run`）
 
 编号对应 `agent.py` 的执行顺序。
 
@@ -423,7 +423,7 @@ flowchart TD
     T2 -- present_files --> X9["ALLOW（声明式交付，无副作用）"]
     T2 -- "rollback×3" --> X10["ALLOW（恢复到自动快照）"]
     T2 -- "task / load_skill" --> X11["ALLOW（委托边界无副作用；<br/>子代理内部有更严的门）"]
-    T2 -- "memory×2" --> X12["ALLOW（只写 ~/.lambda_app 本地库，审计留痕）"]
+    T2 -- "memory×2" --> X12["ALLOW（只写 ~/.soul_buddy 本地库，审计留痕）"]
     T2 -- "mcp__*" --> X13["ASK mcp_remote_call<br/>（connector grant 在 handler 内二次校验）"]
     T2 -- 其他 --> X14["DENY default_deny（白名单外一律拒绝）"]
 ```
@@ -442,7 +442,7 @@ sequenceDiagram
     participant U as 用户
     participant UI as Electron 渲染层
     participant API as FastAPI
-    participant A as LambdaAgent.run
+    participant A as SoulAgent.run
     participant P as Provider（LLM）
     participant TL as ToolRegistry
     participant ST as JSONL + EventBus
@@ -491,7 +491,7 @@ sequenceDiagram
     participant U as 用户
     participant UI as Electron
     participant API as FastAPI
-    participant A as LambdaAgent（await 中）
+    participant A as SoulAgent（await 中）
     participant G as PermissionGate
     participant TL as ToolRegistry
 
@@ -527,7 +527,7 @@ sequenceDiagram
     participant UI as Electron
     participant API as POST /runs/{sid}/abort
     participant G as PermissionGate
-    participant A as LambdaAgent（进行中）
+    participant A as SoulAgent（进行中）
     participant ST as Storage / EventBus
 
     U->>UI: 点击停止

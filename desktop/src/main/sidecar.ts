@@ -7,7 +7,7 @@ import { app } from 'electron'
 
 /** Path to the sidecar log file — matches the Python side's SIDECAR_LOG. */
 function sidecarLogPath(): string {
-  const p = path.join(os.homedir(), '.lambda_app', 'logs', 'sidecar.log')
+  const p = path.join(os.homedir(), '.soul_buddy', 'logs', 'sidecar.log')
   fs.mkdirSync(path.dirname(p), { recursive: true })
   return p
 }
@@ -34,12 +34,12 @@ export function getFreePort(): Promise<number> {
 
 /**
  * Walk upward from `start` looking for the repo root that contains
- * `lambda_app/api/__main__.py` so we can `python -m lambda_app.api`.
+ * `soul_buddy/api/__main__.py` so we can `python -m soul_buddy.api`.
  */
 export function findProjectRoot(start: string): string {
   let dir = start
   for (let i = 0; i < 8; i++) {
-    if (fs.existsSync(path.join(dir, 'lambda_app', 'api', '__main__.py'))) {
+    if (fs.existsSync(path.join(dir, 'soul_buddy', 'api', '__main__.py'))) {
       return dir
     }
     const parent = path.dirname(dir)
@@ -57,7 +57,7 @@ export interface SidecarHandle {
 }
 
 /**
- * Spawn the FastAPI sidecar and wait for the `LAMBDA_READY` line on stdout
+ * Spawn the FastAPI sidecar and wait for the `SOULBUDDY_READY` line on stdout
  * (B11). The token is passed via argv, never printed (A09).
  */
 export function startSidecar(opts: {
@@ -72,7 +72,7 @@ export function startSidecar(opts: {
   let args: string[]
   let cwd: string
   if (app.isPackaged) {
-    command = path.join(process.resourcesPath, 'sidecar', 'lambda_sidecar.exe')
+    command = path.join(process.resourcesPath, 'sidecar', 'soul_sidecar.exe')
     args = [
       '--port', String(opts.port),
       '--token', opts.token,
@@ -80,15 +80,15 @@ export function startSidecar(opts: {
     cwd = process.resourcesPath
   } else {
     // Prefer project .venv for dev (it has all dependencies installed).
-    // Falls back to LAMBDA_PYTHON env var, then bare `python` on PATH.
+    // Falls back to SOUL_PYTHON env var, then bare `python` on PATH.
     const projectRoot = findProjectRoot(__dirname)
     const venvPython = path.join(projectRoot, '.venv', 'Scripts', 'python.exe')
     const python = fs.existsSync(venvPython)
       ? venvPython
-      : (process.env.LAMBDA_PYTHON || 'python')
+      : (process.env.SOUL_PYTHON || 'python')
     command = python
     args = [
-      '-m', 'lambda_app.api',
+      '-m', 'soul_buddy.api',
       '--port', String(opts.port),
       '--token', opts.token,
     ]
@@ -115,7 +115,7 @@ export function startSidecar(opts: {
   })
 
   // Persistent raw capture — every stdout/stderr chunk from the sidecar (e.g.
-  // Python crash traces, uvicorn banner before our logging kicks in, LAMBDA_READY)
+  // Python crash traces, uvicorn banner before our logging kicks in, SOULBUDDY_READY)
   // goes to sidecar.log. Lifespan = proc lifetime.
   proc.stdout?.on('data', (d: Buffer) => {
     appendSidecarLog('stdout', d)
@@ -128,7 +128,7 @@ export function startSidecar(opts: {
     let buf = ''
     const onReadyData = (d: Buffer) => {
       buf += d.toString()
-      if (buf.includes('LAMBDA_READY')) {
+      if (buf.includes('SOULBUDDY_READY')) {
         cleanup()
         resolve()
       }

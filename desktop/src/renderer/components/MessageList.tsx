@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { LambdaEvent, Artifact } from '../types'
+import type { SoulEvent, Artifact } from '../types'
 import { sessionUploadUrl } from '../api'
 import { ToolCallCard } from './ToolCallCard'
 import { EmotionBall } from './EmotionBall'
@@ -21,13 +21,13 @@ function formatTime(ts: number): string {
 }
 
 interface Props {
-  events: LambdaEvent[]
+  events: SoulEvent[]
   /** 当前会话 id，用于拉取用户上传的图片附件 */
   sessionId?: string
   onOpenArtifacts: () => void
   onOpenChanges: () => void
   onEditUser?: (text: string) => void
-  /** 当前会话绑定的专家（用于在 Lambda 名字旁显示标签） */
+  /** 当前会话绑定的专家（用于在 SoulBuddy 名字旁显示标签） */
   expert?: { name: string; color: string } | null
 }
 
@@ -323,11 +323,11 @@ export function MessageList({ events, sessionId, onOpenArtifacts, onOpenChanges,
               <div className="msg-inner">
                 <div className="row">
                   <div className="avatar">
-                    <img src="/Lambda.png" alt="Lambda" width={32} height={32} style={{borderRadius:'50%'}} />
+                    <img src="/SoulBuddy.png" alt="SoulBuddy" width={32} height={32} style={{borderRadius:'50%'}} />
                   </div>
                   <div className="body-wrap">
                     <div className="role-name">
-                      Lambda
+                      SoulBuddy
                       {expert && (
                         <span className="role-expert-badge" style={{ background: expert.color + '22', color: expert.color, borderColor: expert.color + '44' }}>
                           {expert.name}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lambda Agent 循环全景图 · 重制版</title>
+<title>SoulBuddy Agent 循环全景图 · 重制版</title>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -67,9 +67,9 @@ li { margin:3px 0; }
 <body>
 <div class="wrap">
 
-<h1>Lambda · Agent 循环全景图（重制版）</h1>
+<h1>SoulBuddy · Agent 循环全景图（重制版）</h1>
 <p class="lead">
-覆盖 <code>LambdaAgent.run()</code> 的全部循环、分支、出口与旁路，以及它依赖的权限、上下文、存储、子代理子系统。
+覆盖 <code>SoulAgent.run()</code> 的全部循环、分支、出口与旁路，以及它依赖的权限、上下文、存储、子代理子系统。
 所有结论直接来自源码，标注了文件位置与关键常量。图由 mermaid 在线渲染；离线时表格与清单同样完整可读。
 <span class="badge">v2 · 2026-09-13</span>
 </p>
@@ -100,7 +100,7 @@ li { margin:3px 0; }
 <h2 id="files">1. 文件 → 职责速查</h2>
 <table>
 <tr><th>文件</th><th>核心职责</th><th>关键符号</th></tr>
-<tr><td><code>agent.py</code></td><td>主 Agent 循环、turn 迭代、SSE 事件发布、工具调度</td><td><code>LambdaAgent.run</code> · <code>_execute_governed</code> · <code>_system_prompt</code></td></tr>
+<tr><td><code>agent.py</code></td><td>主 Agent 循环、turn 迭代、SSE 事件发布、工具调度</td><td><code>SoulAgent.run</code> · <code>_execute_governed</code> · <code>_system_prompt</code></td></tr>
 <tr><td><code>subagents/runner.py</code></td><td>子代理循环（精简版 run）、独立 messages/工具/权限</td><td><code>SubAgentRunner.run</code> · <code>_loop</code> · <code>_governed_dispatch</code> · <code>_narrow_tools</code></td></tr>
 <tr><td><code>subagents/tool.py</code></td><td><code>task</code> 工具 handler，委托主循环 → 子代理</td><td>task handler · <code>_parse_result</code></td></tr>
 <tr><td><code>context/compact.py</code></td><td>分层压缩 L1-L4、durable 事实块、硬上限预检</td><td><code>CompactController</code> · <code>compact_if_needed</code> · <code>force_reduce</code></td></tr>
@@ -111,7 +111,7 @@ li { margin:3px 0; }
 <tr><td><code>events.py</code></td><td>进程内 SSE 事件总线（单进程 asyncio.Queue）</td><td><code>EventBus.publish</code> · <code>subscribe</code></td></tr>
 <tr><td><code>api/routers/events.py</code></td><td><code>/events</code> SSE 端点：历史回放 + live 流</td><td><code>stream_events</code> · Last-Event-ID</td></tr>
 <tr><td><code>api/routers/runs.py</code></td><td><code>/runs</code> 启动 run、<code>/abort</code> 中止</td><td>create_task · abort_pending</td></tr>
-<tr><td><code>api/runtime.py</code></td><td>Runtime 装配：注入 provider/tools/memory/subagents</td><td>组装 <code>LambdaAgent(stream=True)</code></td></tr>
+<tr><td><code>api/runtime.py</code></td><td>Runtime 装配：注入 provider/tools/memory/subagents</td><td>组装 <code>SoulAgent(stream=True)</code></td></tr>
 <tr><td><code>memory/manager.py</code></td><td>三层 memory（user &gt; workspace &gt; cloud）读路径</td><td><code>render_segment</code> · <code>recall</code>（未集成）</td></tr>
 <tr><td><code>config.py</code></td><td>所有可调常量（MAX_TURNS/CONTEXT_WINDOW/...）</td><td>见 <a href="#const">第 16 节</a></td></tr>
 </table>
@@ -165,7 +165,7 @@ flowchart TB
   MAIN["Electron 主进程<br>拉起 sidecar · 心跳 5s · bootstrap token 60s"]
   API["FastAPI 路由层<br>runs · sessions · permissions · events · mcp · skills · memory"]
   RT["Runtime 装配中心<br>storage · events · audit · registry · provider · db · gate"]
-  AG["LambdaAgent 循环核心"]
+  AG["SoulAgent 循环核心"]
   PV["Provider 适配<br>窗口按模型名取：deepseek-flash 1M /<br>claude-sonnet-4 200k / gpt-4o 128k / Qwen3-8B 32k / offline 8k"]
   TR["ToolRegistry<br>14 内置工具 + MCP 动态绑定"]
   PM["权限层<br>policy 规则表 + gate FIFO 队列 + 路径守卫"]
@@ -214,7 +214,7 @@ stateDiagram-v2
 </div>
 
 <h2 id="main">5. 主循环详细流程图（含 6 个出口）</h2>
-<p>源码：<code>lambda_app/agent.py :: LambdaAgent.run()</code> L85-L410。循环上限 <code>MAX_TURNS=40</code>，第 32 轮发预算告警。6 个出口中只有出口⑤（provider 异常）会向上 raise，其余都返回 <code>RunResult</code>。</p>
+<p>源码：<code>soul_buddy/agent.py :: SoulAgent.run()</code> L85-L410。循环上限 <code>MAX_TURNS=40</code>，第 32 轮发预算告警。6 个出口中只有出口⑤（provider 异常）会向上 raise，其余都返回 <code>RunResult</code>。</p>
 <div class="mermaid">
 flowchart TB
   S["run 启动：清计数器 / modified_files / gate 标志"] --> B["bootstrap_messages 重放 transcript"]
@@ -367,7 +367,7 @@ stateDiagram-v2
 sequenceDiagram
   participant UI as Electron UI
   participant API as FastAPI
-  participant AG as LambdaAgent
+  participant AG as SoulAgent
   participant PV as Provider
   participant TL as 工具 / 权限门
 
@@ -475,7 +475,7 @@ flowchart LR
   MA --> MR
   MR --> MESSAGES["messages 列表<br>注入最新 user prompt"]
   MU --> MESSAGES
-  MESSAGES --> AGENT["LambdaAgent.run 循环"]
+  MESSAGES --> AGENT["SoulAgent.run 循环"]
 </div>
 <div class="note">
 重放时外置指针会被 <code>annotate_missing</code>（<code>externalize.py</code> L27）核验，失效的标注 <code>status="missing"</code>。transcript 尾部半行会在加载时截断到最后一个完整 sequence。
@@ -540,7 +540,7 @@ SSE 端点（<code>api/routers/events.py</code>）双段式：先 <code>read_sin
 </table>
 
 <h2 id="const">16. 关键常量速查</h2>
-<p>源码：<code>lambda_app/config.py</code>。所有值经源码核实。</p>
+<p>源码：<code>soul_buddy/config.py</code>。所有值经源码核实。</p>
 <table>
 <tr><th>常量</th><th>值</th><th>含义</th></tr>
 <tr><td><code>MAX_TURNS</code></td><td>40</td><td>主循环上限</td></tr>

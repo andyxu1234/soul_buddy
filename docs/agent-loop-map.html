@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lambda Agent 循环全景图</title>
+<title>SoulBuddy Agent 循环全景图</title>
 <style>
 :root {
   --primary: #3f51b5;
@@ -3744,7 +3744,7 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
 <li><a href="#1">1. 总览思维导图</a></li>
 <li><a href="#2">2. 系统架构图（循环相关组件）</a></li>
 <li><a href="#3-run">3. 一次 Run 的生命周期（状态机）</a></li>
-<li><a href="#4-lambdaagentrun">4. 主循环详细流程图（LambdaAgent.run）</a></li>
+<li><a href="#4-soulagentrun">4. 主循环详细流程图（SoulAgent.run）</a></li>
 <li><a href="#5-_execute_governed">5. 单个工具调用的受控子流程（_execute_governed）</a></li>
 <li><a href="#6-permissionpolicydecide">6. 权限规则决策树（PermissionPolicy.decide，顺序敏感）</a></li>
 <li><a href="#7">7. 关键时序图</a><ul>
@@ -3776,7 +3776,7 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
 <blockquote>
 <p>基线：<code>main@e0fc357</code>，2026-09-13 梳理。
 本文回答一个问题：<strong>从用户按下回车到 Run 结束，代码里所有可能发生的事、所有循环、所有分支、所有退出路径是什么。</strong>
-代码入口：<code>lambda_app/agent.py</code>（<code>LambdaAgent.run</code>）；配套：<code>permissions/</code>、<code>tools/registry.py</code>、<code>context/compact.py</code>、<code>subagents/runner.py</code>、<code>api/routers/runs.py</code>。</p>
+代码入口：<code>soul_buddy/agent.py</code>（<code>SoulAgent.run</code>）；配套：<code>permissions/</code>、<code>tools/registry.py</code>、<code>context/compact.py</code>、<code>subagents/runner.py</code>、<code>api/routers/runs.py</code>。</p>
 </blockquote>
 <h2 id="0">0. 文件 → 职责速查</h2>
 <table>
@@ -3953,7 +3953,7 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
             R4["GET /sessions/:sid/events<br/>SSE"]
         end
         RT["Runtime 单例<br/>registry / gate / db / mcp"]
-        AG["LambdaAgent.run 主循环"]
+        AG["SoulAgent.run 主循环"]
         GATE["PermissionGate<br/>FIFO + 300s + deny_rest/allow_rest"]
         POL["PermissionPolicy 规则表"]
         CTX["ContextLayer<br/>CompactController + PromptPlanner<br/>+ memory/durable 段"]
@@ -4040,7 +4040,7 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
 <p>前端没有"是否运行中"的独立接口，<code>running</code> 状态靠历史事件推断：最后一个 <code>run_started</code> 是否已被 <code>run_finished/run_aborted</code> 覆盖（<code>App.tsx:141</code>）。</p>
 </blockquote>
 <hr />
-<h2 id="4-lambdaagentrun">4. 主循环详细流程图（<code>LambdaAgent.run</code>）</h2>
+<h2 id="4-soulagentrun">4. 主循环详细流程图（<code>SoulAgent.run</code>）</h2>
 <p>编号对应 <code>agent.py</code> 的执行顺序。</p>
 <div class="mermaid">flowchart TD
     S1(["POST /runs"]) --> S2{"该会话已有活动 Run？"}
@@ -4217,7 +4217,7 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
     T2 -- present_files --> X9["ALLOW（声明式交付，无副作用）"]
     T2 -- "rollback×3" --> X10["ALLOW（恢复到自动快照）"]
     T2 -- "task / load_skill" --> X11["ALLOW（委托边界无副作用；<br/>子代理内部有更严的门）"]
-    T2 -- "memory×2" --> X12["ALLOW（只写 ~/.lambda_app 本地库，审计留痕）"]
+    T2 -- "memory×2" --> X12["ALLOW（只写 ~/.soul_buddy 本地库，审计留痕）"]
     T2 -- "mcp__*" --> X13["ASK mcp_remote_call<br/>（connector grant 在 handler 内二次校验）"]
     T2 -- 其他 --> X14["DENY default_deny（白名单外一律拒绝）"]
 </div>
@@ -4230,7 +4230,7 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
     participant U as 用户
     participant UI as Electron 渲染层
     participant API as FastAPI
-    participant A as LambdaAgent.run
+    participant A as SoulAgent.run
     participant P as Provider（LLM）
     participant TL as ToolRegistry
     participant ST as JSONL + EventBus
@@ -4276,7 +4276,7 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
     participant U as 用户
     participant UI as Electron
     participant API as FastAPI
-    participant A as LambdaAgent（await 中）
+    participant A as SoulAgent（await 中）
     participant G as PermissionGate
     participant TL as ToolRegistry
 
@@ -4309,7 +4309,7 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
     participant UI as Electron
     participant API as POST /runs/{sid}/abort
     participant G as PermissionGate
-    participant A as LambdaAgent（进行中）
+    participant A as SoulAgent（进行中）
     participant ST as Storage / EventBus
 
     U->>UI: 点击停止

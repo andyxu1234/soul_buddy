@@ -1,12 +1,12 @@
 # 05 · 审计链
 
-> 代码包：`lambda_app/audit.py`
+> 代码包：`soul_buddy/audit.py`
 > 功能模块：M5 审计层 ｜ 阶段：P1 ｜ 风险：中
 > **状态：🟢 已实现（P0–P5 全部交付，2026-09）** —— 本文档保留设计期规划与约束（§3 仍然有效）；
 > 文中行数为当时估算，「§4 实现要点 / TODO」为规划清单，现状一律以代码与下列深度文档为准。
 
 ## 1. 职责定位
-哈希链 + head anchor 三态 + Windows msvcrt.locking。目标是防误操作、防 bug、提供可观测性（明确不防已具备 ~/.lambda_app 写权限的本地攻击者）。
+哈希链 + head anchor 三态 + Windows msvcrt.locking。目标是防误操作、防 bug、提供可观测性（明确不防已具备 ~/.soul_buddy 写权限的本地攻击者）。
 
 ## 2. 代码文件清单
 | 文件 | 规模 | 职责 |

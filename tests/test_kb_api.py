@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from lambda_app.knowledge import (
+from soul_buddy.knowledge import (
     IngestWorker, KBVectorStore, KnowledgeRetriever,
 )
 

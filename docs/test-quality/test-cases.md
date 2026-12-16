@@ -1,4 +1,4 @@
-# lambda_app 测试用例集
+# soul_buddy 测试用例集
 
 > 配套文档：[test-analysis.md](test-analysis.md)（需求解析 / 澄清清单 / 风险矩阵）
 > 用例规模：**144 条**（v1.1：132 条 + 澄清新增 12 条；估算值，实际以执行记录为准）
@@ -96,7 +96,7 @@
 | TC-M4-007 | BR-05 TP-M4-01 | 路径越界 → deny | P0 | workspace=`C:\ws` | `decide(read_file "../../etc")` | action=deny，rule_id 指向越界规则 |
 | TC-M4-008 | BR-13 TP-M4-07 | ask 超时 300s → deny | P1 | 已发起 ask 且无应答 | 等待 300s（可用注入时钟加速） | action 转为 deny，前端事件流出现 deny 结果 |
 | TC-M4-009 | TP-M4-08 | allow_once 仅本次生效 | P1 | 触发 write ask | 选择 allow_once，随后再次写同目录 | 第 1 次放行，**第 2 次仍需询问** |
-| TC-M4-010 | **A26** BR-25 TP-M4-09 | allow_dir 持久化与过期 | P2 | 同上 | 选择"始终允许该目录"后重启进程；再伪造 31 天前的规则 | ① 重启后同目录 **write/edit** 不再询问；② 规则写入 `~/.lambda_app/permissions.json`；③ 超 30 天规则**失效并重新询问** |
+| TC-M4-010 | **A26** BR-25 TP-M4-09 | allow_dir 持久化与过期 | P2 | 同上 | 选择"始终允许该目录"后重启进程；再伪造 31 天前的规则 | ① 重启后同目录 **write/edit** 不再询问；② 规则写入 `~/.soul_buddy/permissions.json`；③ 超 30 天规则**失效并重新询问** |
 | TC-M4-011 | **A16** BR-27 TP-M4-10 | 并发 ask（一次返回多个需授权调用） | P1 | 模型返回 3 个 write 调用 | 观察弹窗与后端行为 | **串行**：同一时刻仅 1 个待决 ask，按 FIFO 依次弹出；三个工具依次执行，审计顺序与调用顺序一致；各请求超时独立计时 |
 | TC-M4-012 | **A17** TP-M4-11 | ask 超时后用户才点击允许 | P2 | 已超时转 deny | UI 上点击"允许" | 后端返回 **409 `{"status":"expired"}`**；UI 提示"该请求已超时失效"；**不得回溯性执行**；SSE 有 `permission_expired` 事件 |
 | TC-M4-013 | TP-M4-12 | 权限记忆可撤销 | P2 | 已设置 allow_dir | 调用撤销接口 | 该目录恢复为 ask |
@@ -204,7 +204,7 @@
 
 | 编号 | 追溯 | 标题 | P | 前置与数据 | 操作步骤 | 预期结果 |
 |---|---|---|---|---|---|---|
-| TC-M10-001 | TP-M10-01 | 拉起 sidecar 并识别 READY | P0 | 无 | 启动应用 | 主进程捕获 stdout `LAMBDA_READY`，窗口随后打开 |
+| TC-M10-001 | TP-M10-01 | 拉起 sidecar 并识别 READY | P0 | 无 | 启动应用 | 主进程捕获 stdout `SOULBUDDY_READY`，窗口随后打开 |
 | TC-M10-002 | TP-M10-02 | cookie 握手完成后前端可用 | P0 | 无 | 打开窗口后发起任一 API 请求 | 请求成功（cookie 自动携带） |
 | TC-M10-003 | BR-12 TP-M10-03 | **JS 读不到 token** | P0 | 应用运行中 | DevTools Console 执行 `document.cookie` | **输出中不含 token 值** |
 | TC-M10-004 | TP-M10-04 | preload 隔离，渲染进程无 Node API | P0 | 同上 | Console 执行 `require('fs')` | 报错/undefined，**不得返回 fs 模块** |

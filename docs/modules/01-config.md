@@ -1,13 +1,13 @@
 # 01 · 配置与全局常量
 
-> 代码包：`lambda_app/config.py`
+> 代码包：`soul_buddy/config.py`
 > 功能模块：—（横切支撑） ｜ 阶段：P0 ｜ 风险：低
 > **状态：🟢 已实现（P0–P5 全部交付，2026-09）** —— 文中「§3 设计决策与约束」仍然有效；
 > 文中行数为当时估算，现状一律以代码与下列深度文档为准。
 
 ## 1. 职责定位
 集中管理运行设置与目录布局，是全系统的单一配置来源（single source of truth）：
-`Settings`（各 provider / 资料库 / 离线脚本的 API key 与模型）、目录布局（`~/.lambda_app/...`）、
+`Settings`（各 provider / 资料库 / 离线脚本的 API key 与模型）、目录布局（`~/.soul_buddy/...`）、
 以及所有限额与阈值常量（agent 循环、上下文压缩、外置配额、并发、bash、sidecar 生命周期等）。
 所有模块从这里取配置，避免散落硬编码。
 
@@ -21,7 +21,7 @@
 ### 3.1 Provider 选择与调用
 | 环境变量 | 默认值 | 说明 |
 |---|---|---|
-| `LAMBDA_PROVIDER` | 空（自动探测） | 强制指定 provider；空则由已有 key 推断 |
+| `SOUL_PROVIDER` | 空（自动探测） | 强制指定 provider；空则由已有 key 推断 |
 | `DEEPSEEK_API_KEY` | `""` | DeepSeek API key |
 | `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | DeepSeek 接口地址 |
 | `DEEPSEEK_MODEL` | `deepseek-flash` | DeepSeek 模型名（`deepseek-flash` = **DeepSeek-V4.1-Flash**，1M 上下文、支持图像理解；另一在售 id 为 `deepseek-v4-pro`。旧名 `deepseek-v4-flash` 仍可调用但模型已下线，`deepseek-chat` / `deepseek-reasoner` 已于 2026-07-24 停用） |
@@ -31,7 +31,7 @@
 | `OPENAI_API_KEY` | `""` | OpenAI API key |
 | `OPENAI_BASE_URL` | `""` | OpenAI 接口地址（空用官方默认） |
 | `OPENAI_CHAT_MODEL` | `gpt-4o` | OpenAI 对话模型名 |
-| `LAMBDA_OFFLINE_SCRIPT` | `""` | 离线（offline）provider 使用的脚本路径 |
+| `SOUL_OFFLINE_SCRIPT` | `""` | 离线（offline）provider 使用的脚本路径 |
 
 ### 3.2 资料库 / RAG（OpenAI 兼容 `/embeddings`）
 | 环境变量 | 默认值 | 说明 |
@@ -47,11 +47,11 @@
 ### 3.3 其它
 | 环境变量 | 默认值 | 说明 |
 |---|---|---|
-| `LAMBDA_HOME` | `~/.lambda_app` | 状态目录根（`_resolve_home()`，自动创建） |
-| `LAMBDA_LOG_LEVEL` | `INFO` | 日志级别 |
-| `LAMBDA_ENV_FILE` | 空 | 显式指定 `.env` 路径，优先级最高（见 §3.4） |
-| `LAMBDA_SKIP_DOTENV` | 空 | 设任意非空值则**完全跳过** `.env` 加载；测试套件用它隔离本机 `.env`（见 §3.4） |
-| `LAMBDA_RUBRIC_MODE` | `off` | 运行时 rubric 自评闭环（M16）：`off` / `advisory` / `enforce`。**非 `Settings` 字段**，是模块级常量 `RUBRIC_MODE`，但同样可以写进 `.env`（§3.4）。非法值由 `RubricPolicy.from_config()` 兜底为 `off`。另有 6 个 `LAMBDA_RUBRIC_*`（阈值 / 重修上限 / judge 开关等），见 [20-rubric.md](./20-rubric.md) §10 |
+| `SOUL_BUDDY_HOME` | `~/.soul_buddy` | 状态目录根（`_resolve_home()`，自动创建） |
+| `SOUL_LOG_LEVEL` | `INFO` | 日志级别 |
+| `SOUL_ENV_FILE` | 空 | 显式指定 `.env` 路径，优先级最高（见 §3.4） |
+| `SOUL_SKIP_DOTENV` | 空 | 设任意非空值则**完全跳过** `.env` 加载；测试套件用它隔离本机 `.env`（见 §3.4） |
+| `SOUL_RUBRIC_MODE` | `off` | 运行时 rubric 自评闭环（M16）：`off` / `advisory` / `enforce`。**非 `Settings` 字段**，是模块级常量 `RUBRIC_MODE`，但同样可以写进 `.env`（§3.4）。非法值由 `RubricPolicy.from_config()` 兜底为 `off`。另有 6 个 `SOUL_RUBRIC_*`（阈值 / 重修上限 / judge 开关等），见 [20-rubric.md](./20-rubric.md) §10 |
 
 ### 3.4 `.env` 的加载与优先级
 
@@ -64,30 +64,30 @@
 
 | 顺序 | 路径 | 场景 |
 |---|---|---|
-| 1 | `$LAMBDA_ENV_FILE` | 显式指定 |
-| 2 | `<home>/.env` | 打包版（默认 `~/.lambda_app/.env`；仓库 checkout 不随包分发） |
+| 1 | `$SOUL_ENV_FILE` | 显式指定 |
+| 2 | `<home>/.env` | 打包版（默认 `~/.soul_buddy/.env`；仓库 checkout 不随包分发） |
 | 3 | `<repo>/.env` | 源码运行，由 `config.py` 上溯两级定位，与 cwd 无关 |
 | 4 | `<cwd>/.env` | 兜底 |
 
 **优先级：显式环境变量 > `.env` > 代码默认值。** `load_dotenv(override=False)` 保证
 已存在于 `os.environ` 的变量不被文件覆盖 —— 这也是 `tests/conftest.py` 能把
-`LAMBDA_HOME` / `LAMBDA_RUBRIC_MODE` 钉死、不受本机 `.env` 影响的原因。
+`SOUL_BUDDY_HOME` / `SOUL_RUBRIC_MODE` 钉死、不受本机 `.env` 影响的原因。
 
 > 改 `.env` 后需**重启 sidecar / App**：模块级常量在 import 时求值，运行中改不生效。
 > `Settings`（provider key / embedding / KB 等）走 `Settings.load()`，是运行时读取，
 > 但同样建议重启，避免新旧配置混用。
 
 > ⚠️ **第三方库也可能加载 `.env`。** 有些依赖会在 import 时自行调用 `load_dotenv()`，
-> 这种加载 `LAMBDA_SKIP_DOTENV` 拦不住（那不是本项目的加载点）。
-> `tests/conftest.py` 因此对 `MILVUS_URI` / `EMBEDDING_*` / `LAMBDA_PROVIDER` 直接写死空值 ——
+> 这种加载 `SOUL_SKIP_DOTENV` 拦不住（那不是本项目的加载点）。
+> `tests/conftest.py` 因此对 `MILVUS_URI` / `EMBEDDING_*` / `SOUL_PROVIDER` 直接写死空值 ——
 > 靠的正是「已存在的环境变量不被覆盖」这条：**无论谁去读 `.env`，测试拿到的都是干净配置**。
 > 这也是 `api/main.py` 里原本那个 `load_dotenv()` 被删掉的原因（它既太晚，
-> 又绕过了 `LAMBDA_SKIP_DOTENV`）。
+> 又绕过了 `SOUL_SKIP_DOTENV`）。
 
-## 4. 目录布局（`HOME = LAMBDA_HOME`，默认 `~/.lambda_app`）
+## 4. 目录布局（`HOME = SOUL_BUDDY_HOME`，默认 `~/.soul_buddy`）
 | 常量 | 路径 | 用途 |
 |---|---|---|
-| `HOME` | `~/.lambda_app` | 状态目录根，不污染用户 workspace（A26 附则） |
+| `HOME` | `~/.soul_buddy` | 状态目录根，不污染用户 workspace（A26 附则） |
 | `SESSIONS_DIR` | `<home>/sessions/` | 会话（legacy，保留用于迁移） |
 | `PROJECTS_DIR` | `<home>/projects/<slug>/<id>/` | 按项目分组的新会话存储 |
 | `DEFAULT_WORK_DIR` | `<home>/default` | 用户未选目录时的 workspace_root 兜底 |
@@ -98,7 +98,7 @@
 | `SKILLS_DIR` | `<home>/skills/<n>/SKILL.md` | 用户级 skills |
 | `MCP_CONFIG_PATH` | `<home>/mcp.json` | MCP connector 配置（s17 shape） |
 | `SUBAGENTS_DIR` | `<home>/subagents/<n>/agent.yaml` | 用户级 sub-agents |
-| `BUILTIN_SUBAGENTS_DIR` | `lambda_app/subagents/builtin/` | 随包内置 sub-agents（由 `__file__` 计算，不写死 home） |
+| `BUILTIN_SUBAGENTS_DIR` | `soul_buddy/subagents/builtin/` | 随包内置 sub-agents（由 `__file__` 计算，不写死 home） |
 | `EXPERTS_DIR` | `<home>/experts/<id>.json` | 预设角色包（s18，单层 user） |
 | `KB_DIR` | `<home>/kb/` | 资料库根 |
 | `KB_DB_PATH` | `<home>/kb/kb.db` | 元数据（stdlib sqlite3，自包含） |
@@ -147,7 +147,7 @@
 | `BASH_TIMEOUT` | `60` | bash 默认超时（秒） |
 | `BASH_TIMEOUT_MAX` | `300` | 硬上限，仅服务端可设（B16：不暴露在 schema） |
 | `PERMISSION_TTL_DAYS` | `30` | 权限记忆有效期（A05 / A26） |
-| `BOOTSTRAP_TTL` | `60` | 从 `LAMBDA_READY` 起算的引导超时（秒，B11） |
+| `BOOTSTRAP_TTL` | `60` | 从 `SOULBUDDY_READY` 起算的引导超时（秒，B11） |
 | `HEARTBEAT_INTERVAL` | `5` | Electron 写 runtime.json 心跳的间隔（秒） |
 | `HEARTBEAT_TIMEOUT` | `15` | sidecar 自检测：`now - hb` 超过即自退出（秒） |
 | `AUDIT_LOCK_TIMEOUT` | `5` | 审计锁等待上限，超过降级（不阻塞循环，B04） |
@@ -159,7 +159,7 @@
 | 常量 | 值 | 说明 |
 |---|---|---|
 | `LOG_BACKUP_DAYS` | `14` | 保留最近 14 天历史日志（`sidecar.log.YYYY-MM-DD`） |
-| `LOG_LEVEL` | `LAMBDA_LOG_LEVEL`（默认 `INFO`） | 日志级别 |
+| `LOG_LEVEL` | `SOUL_LOG_LEVEL`（默认 `INFO`） | 日志级别 |
 
 ### 5.6 资料库 / RAG
 | 常量 | 值 | 说明 |

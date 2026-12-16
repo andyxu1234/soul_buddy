@@ -2,8 +2,8 @@
 import asyncio
 
 from fastapi.testclient import TestClient
-from lambda_app.events import EventBus
-from lambda_app.models import Event
+from soul_buddy.events import EventBus
+from soul_buddy.models import Event
 
 
 def test_health(client):
@@ -80,8 +80,8 @@ def test_sse_live_stream_delivers_delta_and_plain_event_names():
     import httpx
     import uvicorn
 
-    from lambda_app.api.main import create_app
-    from lambda_app.models import EventType
+    from soul_buddy.api.main import create_app
+    from soul_buddy.models import EventType
 
     app = create_app()
     server = uvicorn.Server(
@@ -165,7 +165,7 @@ def test_sse_live_stream_delivers_delta_and_plain_event_names():
 def test_run_provider_crash_emits_run_aborted(client, monkeypatch):
     """A provider crash mid-run must emit run_aborted (+ error message) so the
     UI unsticks, instead of dying silently and showing 运行中 forever."""
-    from lambda_app.providers.offline import OfflineProvider
+    from soul_buddy.providers.offline import OfflineProvider
 
     def boom(self, req):
         raise RuntimeError("simulated provider crash")

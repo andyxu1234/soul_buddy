@@ -1,6 +1,6 @@
 # 12 · API 与实时通道
 
-> 代码包：`lambda_app/api/`
+> 代码包：`soul_buddy/api/`
 > 功能模块：M9 API 与实时通道 ｜ 阶段：P0 / P1 / P5 ｜ 风险：高
 > **状态：🟢 已实现（P0–P5 全部交付，2026-09）** —— 本文档保留设计期规划与约束（§3 仍然有效）；
 > 文中行数为当时估算，「§4 实现要点 / TODO」为规划清单，现状一律以代码与下列深度文档为准。
@@ -23,7 +23,7 @@ FastAPI 装配：REST（sessions/runs/permissions/maintenance/shutdown）、SSE�
 
 ## 3. 设计决策与约束
 - 单 worker 硬编码断言，禁止 --reload / --workers>1（BR-11 / D2 / A19）
-- cookie 鉴权：一次性 + 60s（从 LAMBDA_READY 起算）+ SameSite=Strict + 日志脱敏（BR-12 / BR-23 / A09 / B11）
+- cookie 鉴权：一次性 + 60s（从 SOULBUDDY_READY 起算）+ SameSite=Strict + 日志脱敏（BR-12 / BR-23 / A09 / B11）
 - SSE snapshot-first + Last-Event-ID（BR-10 / D3，与 M03-events 协同）
 - ask 超时 300s 转 DENY，前端 POST 返回 409（BR-13 / A17）
 - 启动对账：anchor 三态 + SQLite 重建（A10 / A20）；bootstrap 重放 401（BR-23）

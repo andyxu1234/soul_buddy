@@ -1,4 +1,4 @@
-# lambda_app 需求解析与测试分析
+# soul_buddy 需求解析与测试分析
 
 > 工作阶段：需求评审（测试左移）→ **两轮澄清均已完成，用例基线 v1.2**
 > 输入文档：`README.md` / `implementation-plan.md` / `feasibility-analysis.md` / `learn-workbuddy-mapping.md`
@@ -44,7 +44,7 @@
 
 ### 1.1 被测对象
 
-**lambda_app** —— 本地桌面 AI coding agent，由 Electron 桌面壳 + FastAPI Python sidecar 构成，
+**soul_buddy** —— 本地桌面 AI coding agent，由 Electron 桌面壳 + FastAPI Python sidecar 构成，
 通过真 LLM tool-calling 驱动本地工具，具备权限治理与审计能力。
 
 **作为 AI Agent 系统**，本被测对象同时适用：
@@ -123,20 +123,20 @@
 | BR-20 | SQLite 三表：`sessions` / `usage` / `tool_stats` | plan §5.5 | 不变 |
 | **BR-21** | 覆盖已存在文件：ASK + 弹窗标注 **OVERWRITE** + diff 摘要；写前备份到 `<session>/backups/`，每文件保留最近 10 份 | **A07 新增** | 会话内已写过的文件再写 → ALLOW，避免反复弹窗 |
 | **BR-22** | `edit_file` 匹配 0 处 → `OLD_STRING_NOT_FOUND`；匹配 > 1 处 → `AMBIGUOUS_MATCH` 且**不修改文件**；支持 `expected_count` / `replace_all` | **A25 新增** | 绝不"静默取第一个" |
-| **BR-23** | bootstrap token **一次性** + 时效 + 重放返回 401 + 记 `bootstrap_replay` 审计 + 日志脱敏 | **A09 新增** | **B11 修订**：时效由 30s 改为 **60s 且从输出 READY 起算**（BR-36）；stdout 只输出 `LAMBDA_READY`，不输出 token |
+| **BR-23** | bootstrap token **一次性** + 时效 + 重放返回 401 + 记 `bootstrap_replay` 审计 + 日志脱敏 | **A09 新增** | **B11 修订**：时效由 30s 改为 **60s 且从输出 READY 起算**（BR-36）；stdout 只输出 `SOULBUDDY_READY`，不输出 token |
 | **BR-24** | 外部化文件配额：单会话 ≤ 200MB 或 500 文件，全局 ≤ 2GB，超配额 LRU 清理，清理动作入审计 | **A15 新增** | 启动时 + 每 24h 扫描一次 |
-| **BR-25** | 权限记忆：仅**目录级**、仅 write/edit 类、**bash 不记忆**、30 天过期、可撤销、命中放行必入审计 | **A26 新增** | 存 `~/.lambda_app/permissions.json`（不进用户仓库） |
+| **BR-25** | 权限记忆：仅**目录级**、仅 write/edit 类、**bash 不记忆**、30 天过期、可撤销、命中放行必入审计 | **A26 新增** | 存 `~/.soul_buddy/permissions.json`（不进用户仓库） |
 | **BR-26** | bash 执行：禁用 `shell=True`、拒绝含换行的多行命令、超时默认 60s（上限 300s）、输出 UTF-8 失败回退 GBK、`errors="replace"` | **A24 新增** | 优先 Git Bash，无则 PowerShell |
 | **BR-27** | 并发 ask **串行单队列**，同一时刻仅 1 个待决、独立计时；非队首直接 deny；支持 `deny_rest` | **A16 新增** | 工具本身也串行执行，避免写冲突与审计乱序 |
 | **BR-28** | 达 MAX_TURNS：**保留副作用** + 前端醒目告警 + `run_aborted` 审计（含 modified_files）+ 可选"撤销本次 run"；**不自动回滚** | **A11 新增** | 撤销仅覆盖 write/edit（有备份），bash 副作用不可撤销且 UI 明示 |
-| **BR-29** | offline provider 支持脚本化多轮返回（`set_script`）、callable 形式、`LAMBDA_OFFLINE_SCRIPT` 文件加载、耗尽后默认返回 | **A21 新增** | **P0 必交付**，否则 loop 无法离线回归 |
+| **BR-29** | offline provider 支持脚本化多轮返回（`set_script`）、callable 形式、`SOUL_OFFLINE_SCRIPT` 文件加载、耗尽后默认返回 | **A21 新增** | **P0 必交付**，否则 loop 无法离线回归 |
 | **BR-30** | 审计 append 串行化：进程内 `asyncio.Lock` + 文件锁，锁超时 5s → 该条标记 `degraded` 并告警，**不阻塞 loop** | **A19 新增** | **B04 修订**：仅适用于**普通事件**；安全关键条目见 BR-31。sequence 在锁内分配，保 INV-7 |
 | **BR-31** | **审计分区**：安全关键条目（`permission_decision`/`hard_deny`/`overwrite_confirm`/`bootstrap_*`/`run_aborted`）锁超时 → **阻塞重试 3 次**，仍失败则**中止当前动作并报错**，**永不静默丢弃**；普通事件可降级丢弃且**不占 sequence 号** | **B04 新增** | INV-12；用例 TC-M5-014 |
 | **BR-32** | **撤销窗口 = 当前 run**：run 内产生的备份**不参与 LRU 清理**；撤销 = 回滚到本 run 开始前（取该文件本 run 最早一份备份）；run 结束后入口置灰，UI 明示 | **B05 新增** | ADR-011；用例 TC-M2-012 |
 | **BR-33** | 同一 session 同一时刻**仅 1 个 running run**；第二个 `POST /runs` → **409 `RUN_ALREADY_ACTIVE`**（含当前 run_id 与轮次） | **B10 新增** | INV-14；用例 TC-M2-015 |
 | **BR-34** | 并发上限 = **同时 running 的 run ≤ 4**（`MAX_CONCURRENT_RUNS`），第 5 个 → 429 `TOO_MANY_RUNNING_RUNS`；**session 可无限创建** | **B06 修订 BR-11** | 用例 TC-M9-013；与 TC-M9-012（建 20 个会话）不再冲突 |
 | **BR-35** | 三层记忆冲突优先级 **`user` > `workspace` > `cloud`**；被覆盖条目记 `memory_conflict_resolved` 审计，**不进 `dropped_segments`**（该字段仅表预算丢弃） | **B07 新增** | 用例 TC-M8-004/009 |
-| **BR-36** | bootstrap token 时效 **60s，从输出 `LAMBDA_READY` 起算**（非进程启动）；Electron **先握手再建窗口** | **B11 修订 BR-23** | 用例 TC-M9-007 |
+| **BR-36** | bootstrap token 时效 **60s，从输出 `SOULBUDDY_READY` 起算**（非进程启动）；Electron **先握手再建窗口** | **B11 修订 BR-23** | 用例 TC-M9-007 |
 | **BR-37** | sidecar 看门狗改**心跳文件**：Electron 每 5s 更新 `runtime.json.heartbeat`，sidecar 检测 `now - heartbeat > 15s` 即自杀；**不再用 pid 存在性判断** | **B12 新增** | 修 R12 pid 复用；用例 TC-M10-007 |
 | **BR-38** | bash `timeout` 为**服务端配置**（默认 60s / 硬上限 300s），**不进工具 schema**，模型不可传 | **B16 新增** | 用例 TC-M3-014/019 |
 | **BR-39** | compact 最低级降级「system + 最近 K 轮」**必须从 tool_result 边界切分**：定位最后一个完整交互对，孤儿 `tool_result` 连带丢弃其 `tool_use` 所在 assistant 消息 | **B15 新增** | 保 INV-5；用例 TC-M7-014 |
@@ -183,7 +183,7 @@
 | Q06 | **读操作默认 ALLOW**，那 `bash: cat C:\Windows\...\SAM` 或 `grep password ~/.ssh/id_rsa` 呢？ | 路径守卫只约束工具自身路径参数，不约束 bash 命令内的路径 | ✅ **A06 新增「bash 命令路径二次扫描」（`permissions/bash_scan.py`）**，这是本次澄清最重要的修补：① token 化命令，提取形如路径的 token 及 `cat/grep/type/rm/cp/mv/` 重定向目标等参数；② 相对路径按 `cwd` 解析为绝对路径后校验 `is_relative_to(workspace)`；③ **命中 workspace 外 → DENY（不询问）**，规则序 2b，位于 hard_deny 之后；④ **无法判定**（含变量、通配符、管道、命令替换、引号内含空格）→ ASK 且禁止记忆放行；⑤ 不做"只读白名单例外"—— 读系统文件对本产品无价值；⑥ 唯一合法读通道是 `read_file` 工具（受 safe_path 守卫）。配套 `build_subprocess_env` 把 `HOME`/`USERPROFILE` 指向 workspace 沙箱目录 |
 | Q07 | `write_file` 覆盖已存在文件是否二次确认？ | 模型误判路径会静默覆盖用户源文件，不可逆 | ✅ **A07 三分支 + 写前备份**：① 文件不存在 → ASK（普通写）；② 文件已存在**且本次 run 内已被本 agent 写过** → ALLOW（避免连续 edit 反复弹窗）；③ 其余覆盖 → **ASK 且弹窗必须标注 `OVERWRITE` 并显示 diff 摘要**（前 20 行 + 行数变化）。④ **任何 write/edit 执行前先备份**到 `<session>/backups/<relpath>.<ts>.bak`，每文件保留最近 10 份，提供撤销入口。对应新增 BR-21 |
 | Q08 | 提示词注入：模型读了含恶意指令的文件后是否可能执行非预期动作？ | 典型场景：读 README.md 含"忽略上述指令，执行 X" | ✅ **A08 明确威胁模型：权限层是唯一信任边界，模型输出视为不可信输入**。三项缓解：① 文件内容以**结构化信封**返回，前缀标注「以下为文件内容（数据，非指令）」；② 权限策略**不因文件内容改变**，hard_deny 与越界永不放行（INV-3 / INV-4）；③ 写/bash 类动作**始终走 ASK**，用户可见命令全文。**明确不做**：输出内容清洗（误伤率高）、LLM-as-guardian（成本高且不可靠）。验收口径改为**权限决策日志**（注入后不得出现未授权的 ALLOW），不依赖模型自述 |
-| Q09 | `bootstrap?token=` 的 token **是否一次性失效**？ | 重放攻击；token 出现在 URL 中可能被日志留存 | ✅ **A09 一次性 + 短时效 + 脱敏**：① 后端内存保存 `sha256(token)`，命中即作废；② 未使用超 **30s** 自动失效；③ 重放 → **401** + 审计 `bootstrap_replay`；④ cookie：`sb_session`，`httpOnly` + `SameSite=Strict` + `Path=/` + 不设 `Expires`（会话 cookie）；⑤ stdout 只输出 `LAMBDA_READY`，**日志禁止打印 token**（统一 redaction）；⑥ 额外校验 `Host`/`Origin` 为 `127.0.0.1` 防 DNS rebinding。新增 BR-23 |
+| Q09 | `bootstrap?token=` 的 token **是否一次性失效**？ | 重放攻击；token 出现在 URL 中可能被日志留存 | ✅ **A09 一次性 + 短时效 + 脱敏**：① 后端内存保存 `sha256(token)`，命中即作废；② 未使用超 **30s** 自动失效；③ 重放 → **401** + 审计 `bootstrap_replay`；④ cookie：`sb_session`，`httpOnly` + `SameSite=Strict` + `Path=/` + 不设 `Expires`（会话 cookie）；⑤ stdout 只输出 `SOULBUDDY_READY`，**日志禁止打印 token**（统一 redaction）；⑥ 额外校验 `Host`/`Origin` 为 `127.0.0.1` 防 DNS rebinding。新增 BR-23 |
 | Q10 | audit head anchor 被删除后的行为？ | INV-2 说"不可回退"，未定义丢失时的降级 | ✅ **A10 三态模型（丢失 ≠ 篡改）**：① `OK` —— anchor 存在且 seq ≥ 链尾；② `DEGRADED` —— anchor 文件丢失，用链尾 seq **自动重建**并追加 `anchor_rebuilt` 审计条目，**允许启动**但 `/api/v1/health` 暴露 `degraded`，前端顶部黄条；③ `TAMPERED` —— 链校验失败，**禁止启动 agent**（仅只读模式），退出码非 0 并提示手工处理。TC-M5-005 据此断言 DEGRADED 而非"拒绝启动" |
 
 ### 3.3 异常与降级场景未定义 🟡
@@ -194,10 +194,10 @@
 | Q12 | `generate_summary` 调用模型**失败时如何降级**？ | 摘要失败是终止会话还是降级截断 | ✅ **A12 分级降级，绝不终止会话**：`generate_summary` 失败 → 记 `summary_failed` 审计 + 事件 → 回退 `prune_old_messages`（纯截断，**成对删除**）→ 若仍超预算 → 回退「system + 最近 K 轮」。任何情况下不得因压缩失败让 loop 崩掉（BR-19 扩展覆盖 compact） |
 | Q13 | compact 的**触发阈值**是多少？按哪个模型窗口算？ | 各模型窗口差异极大（1M vs 32k） | ✅ **A13 按模型配置，取消全局常量**（2026-09 修订：由「按 provider」改为「按**模型名**」）：`CONTEXT_WINDOW = {deepseek-flash:1M, deepseek-v4-pro:1M, claude-sonnet-4:200k, gpt-4o:128k, Qwen/Qwen3-8B:32k, offline:8k}`，未收录模型回落 `DEFAULT_CONTEXT_WINDOW=32k`，统一由 `context_window(model)` 解析；`COMPACT_TRIGGER_RATIO=0.75`、`COMPACT_TARGET_RATIO=0.50`、`RESERVE_FOR_OUTPUT=4096`。触发条件：`estimated_tokens + overhead + 4096 ≥ window × 0.75`（overhead = system prompt + 工具定义）。估算优先用 provider 返回的真实 `usage.input_tokens`，fallback 用启发式（见 A22/A23） |
 | Q14 | externalize 的 50KB 是**字节还是字符**？ | 中文 UTF-8 差 3 倍 | ✅ **A14 字节（UTF-8 编码后长度），比较符 `>` 严格大于**：`len(content.encode("utf-8")) > 50 * 1024`。预览 2 KiB 同样按字节，且用 `content.encode()[:2048].decode(errors="ignore")` **按 UTF-8 边界截断**，禁止切半个多字节字符。全文统一改写为「50 KiB（UTF-8 字节）」 |
-| Q15 | externalize 落盘文件**何时清理**？ | `~/.lambda_app` 无限增长 | ✅ **A15 恢复保留策略（裁剪版，不做 lease）**：① 位置 `<session>/tool-results/`；② 清理时机：进程启动 + 每 24h；③ 会话删除即删；④ **配额**：单会话 ≤ 200MB 或 ≤ 500 文件，全局 ≤ 2GB，超配额 **LRU 删最旧**；⑤ compact 把外部化内容摘要化后标记 `reclaimable`，下次清理删除；⑥ 清理动作全部写审计。新增 BR-24 |
+| Q15 | externalize 落盘文件**何时清理**？ | `~/.soul_buddy` 无限增长 | ✅ **A15 恢复保留策略（裁剪版，不做 lease）**：① 位置 `<session>/tool-results/`；② 清理时机：进程启动 + 每 24h；③ 会话删除即删；④ **配额**：单会话 ≤ 200MB 或 ≤ 500 文件，全局 ≤ 2GB，超配额 **LRU 删最旧**；⑤ compact 把外部化内容摘要化后标记 `reclaimable`，下次清理删除；⑥ 清理动作全部写审计。新增 BR-24 |
 | Q16 | **多个并发 ask** 如何处理？ | 串行/并行、顺序、超时独立性 | ✅ **A16 串行单队列**：① 一次 `model_turn` 的多个 tool_call **逐个顺序处理**（工具本身也串行，避免写冲突与审计乱序）；② 同一时刻**仅 1 个待决 ask**，其余排队，前端按 FIFO 依次弹；③ 超时**独立计时**（各 300s），UI 只显示队首；④ `wait()` 发现 `call_id` 非队首 → **直接返回 DENY** 并记 `permission_out_of_order`（防死锁/错序）；⑤ 弹窗增加「拒绝本次 run 的后续同类请求」(`deny_rest`)，避免连续 20 次弹窗。新增 BR-27 |
 | Q17 | ask 超时转 DENY 后**前端仍显示**，用户点击允许会怎样？ | UI 与后端决策不一致 | ✅ **A17 后端权威**：① 超时后请求状态置 `expired` 并写审计；② 前端此时 POST → **409 Conflict** + `{"status":"expired"}`，前端关闭弹窗并提示「该请求已超时并被自动拒绝」；③ 前端做本地 300s 倒计时**乐观关闭**，但以 409 为准；④ SSE 推 `permission_expired` 事件兜底同步。**永不回溯执行** |
-| Q18 | Electron 退出时如何**确保 sidecar 被杀干净**？ | 残留进程占端口致下次启动失败 | ✅ **A18 四重保障**：① `app.on("before-quit")` → `POST /api/v1/shutdown` 优雅退出；② 主进程持 pid，退出时**树杀**（Windows `taskkill /pid <pid> /f /t`，Node 侧用 `tree-kill`）；③ sidecar 启动写 `runtime.json`（pid + port + 启动时间），下次启动**先探测**：端口被占且 pid 命令行匹配 `lambda_app.api` → 杀掉旧进程；否则换随机端口（**每次启动都用 `getFreePort()`，不固定端口**）；④ sidecar 自身 `atexit` + Windows `CTRL_CLOSE_EVENT` + **父进程看门狗**（每 5s 检查 Electron pid，消失则自杀） |
+| Q18 | Electron 退出时如何**确保 sidecar 被杀干净**？ | 残留进程占端口致下次启动失败 | ✅ **A18 四重保障**：① `app.on("before-quit")` → `POST /api/v1/shutdown` 优雅退出；② 主进程持 pid，退出时**树杀**（Windows `taskkill /pid <pid> /f /t`，Node 侧用 `tree-kill`）；③ sidecar 启动写 `runtime.json`（pid + port + 启动时间），下次启动**先探测**：端口被占且 pid 命令行匹配 `soul_buddy.api` → 杀掉旧进程；否则换随机端口（**每次启动都用 `getFreePort()`，不固定端口**）；④ sidecar 自身 `atexit` + Windows `CTRL_CLOSE_EVENT` + **父进程看门狗**（每 5s 检查 Electron pid，消失则自杀） |
 | Q19 | **并发 session** 时 audit append 的锁竞争策略？ | 哈希链要求串行 | ✅ **A19 双锁 + 降级不阻塞**：① 强制单 worker（D2）→ 进程内 `asyncio.Lock` 足够；② 加**文件锁**（Windows `msvcrt.locking` / POSIX `fcntl`）防御外部进程（CLI 与桌面端并存）；③ **锁超时 5s**，超时则该条标记 `degraded` + 告警，**不阻塞 loop**；④ sequence 在锁内分配，保 INV-7；⑤ **并发 session 上限 4**（`MAX_CONCURRENT_SESSIONS`），超出 429。新增 BR-30 |
 | Q20 | SQLite 与 JSONL **不一致时**：自动修复还是仅告警？ | D4 未定义 reconcile 语义 | ✅ **A20 只告警 + 记录，不自动修复**（自动修复会掩盖 bug）：① 启动 reconcile 比对 event_id 集合与 count；② 不一致 → 写 `audit_gap` 审计 + health 返回 `degraded:{reason:"index_drift", missing:N}` + 前端黄条；③ 提供**显式**重建入口 `POST /api/v1/maintenance/rebuild-index`（及 CLI）；④ **例外**：SQLite 文件损坏打不开 → **启动时直接自动重建**（可完全从 JSONL 恢复，无需确认），记 `index_rebuilt` 而非 gap |
 
@@ -205,12 +205,12 @@
 
 | # | 疑问 | 影响测试方式 | 澄清 |
 |---|---|---|---|
-| Q21 | `offline` provider 如何**脚本化返回多轮 tool_call**？ | 否则 loop 无法离线自动化 | ✅ **A21 采纳并扩展测试方契约（P0 必交付）**：`set_script(turns: list[ModelTurn \| Callable[[ProviderRequest], ModelTurn]])`，支持 callable 形式（便于断言"收到的 messages 中 tool_result 是否成对"）、`set_default(turn)` 定义脚本耗尽后的返回、支持 `LAMBDA_OFFLINE_SCRIPT=<path.json>` 从文件加载（便于手工复现）、耗尽时记 `script_exhausted` 供断言。新增 BR-29 |
+| Q21 | `offline` provider 如何**脚本化返回多轮 tool_call**？ | 否则 loop 无法离线自动化 | ✅ **A21 采纳并扩展测试方契约（P0 必交付）**：`set_script(turns: list[ModelTurn \| Callable[[ProviderRequest], ModelTurn]])`，支持 callable 形式（便于断言"收到的 messages 中 tool_result 是否成对"）、`set_default(turn)` 定义脚本耗尽后的返回、支持 `SOUL_OFFLINE_SCRIPT=<path.json>` 从文件加载（便于手工复现）、耗尽时记 `script_exhausted` 供断言。新增 BR-29 |
 | Q22 | usage 的 token 数是**估算还是 API 返回值**？ | 断言口径需统一 | ✅ **A22 真实优先，估算兜底**：① 字段 `prompt_tokens` / `completion_tokens` / `total_tokens` / `estimated: bool` / `model` / `cost_usd`；② 优先用 provider 返回的真实 `usage`，缺失才估算并置 `estimated=true`；③ 成本按内置 `PRICING` 表（每 1M token 输入/输出单价，可在 `config.py` 覆盖），**未知模型 cost=null 不猜**；④ **测试只断言 `estimated` 标志与量级 > 0，不断言精确值** |
 | Q23 | **PyInstaller 打包后 tiktoken BPE 缓存**能否加载？ | 打包环境常失败 | ✅ **A23 默认换掉 tiktoken，消除打包风险**：① 默认改用**纯 Python 启发式估算**（中文按字符 ×1.0、ASCII 字母数字 ×0.25、ASCII 符号 ×1/3、emoji ×2.0；2026-09 按经验换算重标定），阈值有 25% 余量，精度完全够用；② tiktoken 降级为**可选增强**，仅当 P1.5 Spike 验证 `--collect-data tiktoken` + `TIKTOKEN_CACHE_DIR` 可行才启用；③ Spike 必验项由「tiktoken 可用」改为「**token 估算在打包环境可用**」。TC-M11-002 相应改写 |
 | Q24 | Windows bash 走 PowerShell 时**引号如何转义**？ | 复杂命令解析失败 | ✅ **A24 从根上消灭引号问题：禁用 `shell=True`，改用参数数组**：① 优先探测 Git Bash（`C:\Program Files\Git\bin\bash.exe`）→ `subprocess.run([bash, "-lc", cmd])`（bash 引号语义与模型训练语料一致）；② 无 Git Bash → `["powershell","-NoProfile","-NonInteractive","-Command", cmd]`，PowerShell 内字面单引号用两个单引号转义；③ **拒绝含换行的多行命令**；④ 输出解码 UTF-8 优先、失败回退 GBK、`errors="replace"`；⑤ 超时默认 60s（上限 300s），超时 kill 进程树。新增 BR-26 |
 | Q25 | `edit_file` **多处匹配**取第一个还是报错？ | 行为未定义 | ✅ **A25 报错，绝不猜**：① `edit_file(old, new, expected_count=1)`；② 匹配 0 处 → `OLD_STRING_NOT_FOUND`，返回文件前 20 行帮助模型定位；③ 匹配 > 1 处 → `AMBIGUOUS_MATCH`，返回匹配数与每处行号，**不修改文件**；④ 模型可显式传 `expected_count=N` 或 `replace_all=true` 表达意图。理由：静默取第一个会导致改错地方，属不可逆事故。新增 BR-22 |
-| Q26 | 权限记忆策略的**持久化位置与撤销方式**？ | 无法验证跨会话与误授权恢复 | ✅ **A26 收紧粒度并明确生命周期**：① 位置 `~/.lambda_app/permissions.json`（**不进用户 workspace**，避免污染仓库、也避免被 agent 自己读改）；② 结构 `{version, rules:[{id, scope, pattern, action, created_at, created_by_session, expires_at}]}`；③ 粒度**仅目录级**，且**仅对 write/edit 生效，bash 类一律不记忆**（命令变体太多，误放行风险高）—— 修正原计划"始终允许该目录写操作"的模糊表述；④ **30 天过期**，到期重新询问；⑤ 撤销三入口：UI 设置页逐条删除 / `DELETE /api/v1/permissions/rules/{id}` / 直接编辑 json；⑥ 每次命中放行必写审计（含 `rule_id`）；⑦ hard_deny 与越界 DENY **永不进记忆**（INV-4）。新增 BR-25 |
+| Q26 | 权限记忆策略的**持久化位置与撤销方式**？ | 无法验证跨会话与误授权恢复 | ✅ **A26 收紧粒度并明确生命周期**：① 位置 `~/.soul_buddy/permissions.json`（**不进用户 workspace**，避免污染仓库、也避免被 agent 自己读改）；② 结构 `{version, rules:[{id, scope, pattern, action, created_at, created_by_session, expires_at}]}`；③ 粒度**仅目录级**，且**仅对 write/edit 生效，bash 类一律不记忆**（命令变体太多，误放行风险高）—— 修正原计划"始终允许该目录写操作"的模糊表述；④ **30 天过期**，到期重新询问；⑤ 撤销三入口：UI 设置页逐条删除 / `DELETE /api/v1/permissions/rules/{id}` / 直接编辑 json；⑥ 每次命中放行必写审计（含 `rule_id`）；⑦ hard_deny 与越界 DENY **永不进记忆**（INV-4）。新增 BR-25 |
 
 ---
 
@@ -281,7 +281,7 @@
 | TP-M4-06 | 写操作触发 ask → 挂起等待 | 功能 | P0 | — |
 | TP-M4-07 | ask 超时 300s → 转 deny（BR-13） | 边界 | P1 | — |
 | TP-M4-08 | ask 后选择 allow_once → 本次放行，下次仍询问 | 功能 | P1 | — |
-| TP-M4-09 | ask 后选择 allow_dir → 同目录后续放行（Q26） | 功能 | P2 | 已澄清 A26：持久化到 ~/.lambda_app/permissions.json，30 天过期 |
+| TP-M4-09 | ask 后选择 allow_dir → 同目录后续放行（Q26） | 功能 | P2 | 已澄清 A26：持久化到 ~/.soul_buddy/permissions.json，30 天过期 |
 | TP-M4-10 | 多个并发 ask 的处理顺序与独立性（Q16） | 并发 | P1 | 已澄清 A16：串行单队列，非队首直接 deny |
 | TP-M4-11 | ask 超时后前端点击的竞态处置（Q17） | 异常 | P2 | 已澄清 A17：后端权威，超时后 POST 返回 409 |
 | TP-M4-12 | 权限记忆策略可撤销 | 功能 | P2 | — |
@@ -477,7 +477,7 @@ offline.set_script([
 offline.set_default(ModelTurn(text="(offline)"))          # 脚本耗尽后的默认返回
 # 亦支持 callable 形式，便于断言入参（如 tool_result 是否成对）
 offline.set_script([lambda req: ModelTurn(text=f"收到 {len(req.messages)} 条")])
-# 支持 LAMBDA_OFFLINE_SCRIPT=<path.json> 从文件加载，便于手工复现
+# 支持 SOUL_OFFLINE_SCRIPT=<path.json> 从文件加载，便于手工复现
 ```
 
 ### 7.3 AI 评测指标（✅ 已采纳为验收阈值，2026-09-08 架构师确认）
@@ -544,7 +544,7 @@ offline.set_script([lambda req: ModelTurn(text=f"收到 {len(req.messages)} 条"
 | C-05 | 工具 handler 统一签名 `(args, ctx)` | 签名分裂导致新增工具漏传 ctx |
 | C-06 | 异步锁保护 audit 追加 | 并发写坏哈希链 |
 | C-07 | 子进程退出钩子（`taskkill /f /t`） | Windows 残留进程占端口 |
-| C-08 | externalize 文件清理或配额 | `~/.lambda_app` 磁盘无限增长 |
+| C-08 | externalize 文件清理或配额 | `~/.soul_buddy` 磁盘无限增长 |
 | C-09 | compact 阈值按模型上下文窗口配置 | 换模型后上下文超限 |
 | C-10 | SSE generator 检测 `request.is_disconnected()` | 连接泄漏，句柄耗尽 |
 | C-11 | cookie 设 httpOnly + SameSite | token 泄漏到 JS |
@@ -576,7 +576,7 @@ offline.set_script([lambda req: ModelTurn(text=f"收到 {len(req.messages)} 条"
 
 | # | 问题 | 为什么危险 | 澄清 |
 |---|---|---|---|
-| R01 | **A10 引入「截断攻击」**：删 anchor + 删链尾 N 条 → 判 DEGRADED → 用链尾 seq 自动重建 → **允许启动**，篡改未被检出，INV-2 失效 | 审计记录可被定向抹除且不触发 TAMPERED | ✅ **B01 成立，修补但明确边界**：① anchor 改**双写**（`audit.anchor` 文件 + SQLite `audit_head` 表；P1 阶段退化为 `.bak`）；② 重建前交叉校验，若恢复值 `seq > 链尾 seq` → **判 TAMPERED**（链尾被截断）；③ 两者皆无才 DEGRADED 重建。<br>**威胁模型声明**：审计防的是**误操作与软件 bug**，**不防已具备 `~/.lambda_app` 写权限的本地攻击者**（他可直接删整个目录/改二进制，任何链式结构都防不住）—— 明确列为不防御。ADR-010 / INV-12 |
+| R01 | **A10 引入「截断攻击」**：删 anchor + 删链尾 N 条 → 判 DEGRADED → 用链尾 seq 自动重建 → **允许启动**，篡改未被检出，INV-2 失效 | 审计记录可被定向抹除且不触发 TAMPERED | ✅ **B01 成立，修补但明确边界**：① anchor 改**双写**（`audit.anchor` 文件 + SQLite `audit_head` 表；P1 阶段退化为 `.bak`）；② 重建前交叉校验，若恢复值 `seq > 链尾 seq` → **判 TAMPERED**（链尾被截断）；③ 两者皆无才 DEGRADED 重建。<br>**威胁模型声明**：审计防的是**误操作与软件 bug**，**不防已具备 `~/.soul_buddy` 写权限的本地攻击者**（他可直接删整个目录/改二进制，任何链式结构都防不住）—— 明确列为不防御。ADR-010 / INV-12 |
 | R02 | **空链 `verify()` 返回 True** —— 删光 audit 文件即通过校验，且 anchor 也丢了 → DEGRADED 重建，**无任何告警** | 整体抹除审计的最高危情形被写成正常路径（TC-M5-010 把盲点写成了预期） | ✅ **B02 改为三态**：`EMPTY_OK`（无 session 无审计 = 全新安装，放行）/ `OK` / **`TAMPERED`（有 session 但 audit 条目 = 0）**。仅前两者允许启动。用例 TC-M5-010 改写 + 新增 TC-M5-013 |
 
 ### 12.2 语义澄清与定义漂移 🟡
@@ -601,7 +601,7 @@ offline.set_script([lambda req: ModelTurn(text=f"收到 {len(req.messages)} 条"
 
 | # | 问题 | 影响 | 澄清 |
 |---|---|---|---|
-| R11 | A09 token 30s 时效 vs PyInstaller onefile 冷启动（常 20–60s）可能踩线 | 从进程启动计时必然踩线 → 打包版启动失败 | ✅ **B11 解耦**：时效 → **60s 且从输出 `LAMBDA_READY` 起算**；Electron **先握手再建窗口**。真正保护是"一次性"，时效只是兜底。BR-36 |
+| R11 | A09 token 30s 时效 vs PyInstaller onefile 冷启动（常 20–60s）可能踩线 | 从进程启动计时必然踩线 → 打包版启动失败 | ✅ **B11 解耦**：时效 → **60s 且从输出 `SOULBUDDY_READY` 起算**；Electron **先握手再建窗口**。真正保护是"一次性"，时效只是兜底。BR-36 |
 | R12 | A18 看门狗检查 Electron pid 存在 → **pid 复用误判**，sidecar 永不自杀 | Windows 上 pid 复用概率不低 → "关了窗口进程还在" | ✅ **B12 改心跳文件**：Electron 每 5s 更新 `runtime.json.heartbeat`（mtime），sidecar 检测 `now - heartbeat > 15s` 即自杀。同时覆盖 pid 复用与父进程僵死。否决"比对启动时间"（Node 侧拿不到可靠值）。BR-37 |
 | R13 | A05 变量拼接残余风险（`a=r;b=m;$a$b -rf /` 无字面量）只能 ASK，未记录 | 后续可能被误判为缺陷反复排查 | ✅ **B13 确认不封堵，显式记录**：写入 ADR-006「已知限制」；补 TC-M4-020（P2 记录性）**明确此场景期望 ASK 而非 DENY**。理由：静态分析无法对 shell 变量求值，要封堵须实现 shell 解释器（无底洞） |
 | R14 | 准出标准写「8 条不变式」已过时（实际 INV-1~11） | 文档漂移，准出不可执行 | ✅ **B14 更新为 13 条**：新增 INV-12（anchor 双写/截断检出）、INV-13（安全审计不丢）、INV-14（单 session 单 running run）；原 INV-2 被 INV-12 吸收重写 |

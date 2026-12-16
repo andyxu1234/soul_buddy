@@ -14,16 +14,16 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-for p in (ROOT, ROOT / "lambda_app"):
+for p in (ROOT, ROOT / "soul_buddy"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from lambda_app.permissions.policy import (  # noqa: E402
+from soul_buddy.permissions.policy import (  # noqa: E402
     PermissionPolicy, PermissionRequest, _is_benign_bash,
 )
-from lambda_app.permissions.scope import WorkspaceScope  # noqa: E402
+from soul_buddy.permissions.scope import WorkspaceScope  # noqa: E402
 
-WS = Path(r"C:\andy\codebase\lambda_app")
+WS = Path(r"C:\andy\codebase\soul_buddy")
 SCOPE = WorkspaceScope(WS)
 POLICY = PermissionPolicy(SCOPE)
 
@@ -99,7 +99,7 @@ def test_s05_destructive_variants_hit_hard_deny(cmd):
 def test_s03_auth_validates_cookie_value():
     """S-03: require_auth() accepts ANY cookie value, not just the issued one."""
     import inspect
-    from lambda_app.api import deps
+    from soul_buddy.api import deps
     src = inspect.getsource(deps.require_auth)
     assert "compare_digest" in src or "verify" in src, (
         "require_auth only checks that a cookie exists, never its value")
@@ -109,7 +109,7 @@ def test_s03_auth_validates_cookie_value():
 def test_s04_host_header_is_enforced():
     """S-04: REQUIRED_HOSTS is declared in config.py but never wired in."""
     import inspect
-    from lambda_app.api import main
+    from soul_buddy.api import main
     assert "REQUIRED_HOSTS" in inspect.getsource(main), (
         "DNS-rebind guard missing from the app factory")
 
@@ -117,8 +117,8 @@ def test_s04_host_header_is_enforced():
 # --------------------------------------------------------------- F-01 (严重)
 def test_f01_edit_file_preserves_line_endings(tmp_path):
     """F-01: editing an LF file on Windows rewrites every line as CRLF."""
-    from lambda_app.permissions.scope import WorkspaceScope
-    from lambda_app.tools import fs
+    from soul_buddy.permissions.scope import WorkspaceScope
+    from soul_buddy.tools import fs
 
     f = tmp_path / "script.sh"
     f.write_bytes(b"#!/bin/sh\necho hi\n")
@@ -138,7 +138,7 @@ def test_f01_edit_file_preserves_line_endings(tmp_path):
 def test_f02_grep_guards_against_catastrophic_regex():
     """F-02: the model supplies the regex; re has no timeout by default."""
     import inspect
-    from lambda_app.tools import fs
+    from soul_buddy.tools import fs
     src = inspect.getsource(fs.run_grep)
     assert "timeout" in src or "signal" in src, (
         "run_grep has no timeout — a ReDoS pattern blocks the agent loop")

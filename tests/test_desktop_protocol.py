@@ -1,7 +1,7 @@
 """Desktop bootstrap protocol (A09 / B11): one-time token + host guard."""
 import pytest
 from fastapi.testclient import TestClient
-from lambda_app.api.main import create_app
+from soul_buddy.api.main import create_app
 
 
 @pytest.fixture

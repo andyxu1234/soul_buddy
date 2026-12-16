@@ -1,5 +1,5 @@
 """P2 prompt budgeting: assemble under budget + dropped_segments explainable."""
-from lambda_app.context.prompt import PromptPlanner
+from soul_buddy.context.prompt import PromptPlanner
 
 
 def test_assemble_under_budget_keeps_all():

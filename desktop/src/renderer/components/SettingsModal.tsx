@@ -298,10 +298,10 @@ export function SettingsModal({ theme, onThemeChange, onClose, onToast }: Props)
 
             {tab === 'about' && (
               <section className="sm-section">
-                <h3 className="sm-section-title">关于 Lambda</h3>
+                <h3 className="sm-section-title">关于 SoulBuddy</h3>
                 <div className="sm-card sm-about">
-                  <img className="sm-about-logo" src="./Lambda.png" alt="Lambda" />
-                  <div className="sm-about-name">Lambda</div>
+                  <img className="sm-about-logo" src="./SoulBuddy.png" alt="SoulBuddy" />
+                  <div className="sm-about-name">SoulBuddy</div>
                   <div className="sm-about-ver">本地 Agent · v0.1.0</div>
                   <div className="sm-about-desc">一个把 Agent 嵌进编辑器的桌面应用</div>
                 </div>

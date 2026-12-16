@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from lambda_app.memory.wiring import LongTermMemoryWiring
-from lambda_app.models import Event
+from soul_buddy.memory.wiring import LongTermMemoryWiring
+from soul_buddy.models import Event
 
 
 def _workspace():

@@ -7,32 +7,32 @@
 
 | 资产 | 位置 | 写入者 | 角色 |
 |---|---|---|---|
-| 会话元数据 | `~/.lambda_app/projects/<slug>/<sid>/session.json` | SessionStore | 标题/provider/时间 |
-| **对话事实** | `~/.lambda_app/projects/<slug>/<sid>/transcript.jsonl` | agent 循环 `append_event` | **唯一事实（ADR-003）** |
-| 派生索引 | `~/.lambda_app/lambda.db`（SQLite） | MemoryDB | 会话/用量/工具统计/记忆，可重建 |
+| 会话元数据 | `~/.soul_buddy/projects/<slug>/<sid>/session.json` | SessionStore | 标题/provider/时间 |
+| **对话事实** | `~/.soul_buddy/projects/<slug>/<sid>/transcript.jsonl` | agent 循环 `append_event` | **唯一事实（ADR-003）** |
+| 派生索引 | `~/.soul_buddy/soulbuddy.db`（SQLite） | MemoryDB | 会话/用量/工具统计/记忆，可重建 |
 | 三层记忆 | 同上 SQLite（user/workspace/cloud 三层行） | memory 工具 | 偏好与事实，投影为 user.md |
-| 记忆投影 | `~/.lambda_app/user.md`、`user_memory.md` | projections | 给人看的只读快照 |
-| 文件快照内容 | `~/.lambda_app/file-history/<sid>/<hash>@<vN>` | FileHistoryStore | **改动前**完整文件 |
-| 变更清单 | `~/.lambda_app/changes-index/<sid>.json` | FileHistoryStore | 轻量索引（常驻内存） |
-| 变更详情 | `~/.lambda_app/changes-detail/<sid>/cd_*.json` | FileHistoryStore | 单次变更 diff |
-| 回滚指针 | `~/.lambda_app/changes-index/<sid>.file-rollback.ndjson` | FileHistoryStore | 回滚定位 |
+| 记忆投影 | `~/.soul_buddy/user.md`、`user_memory.md` | projections | 给人看的只读快照 |
+| 文件快照内容 | `~/.soul_buddy/file-history/<sid>/<hash>@<vN>` | FileHistoryStore | **改动前**完整文件 |
+| 变更清单 | `~/.soul_buddy/changes-index/<sid>.json` | FileHistoryStore | 轻量索引（常驻内存） |
+| 变更详情 | `~/.soul_buddy/changes-detail/<sid>/cd_*.json` | FileHistoryStore | 单次变更 diff |
+| 回滚指针 | `~/.soul_buddy/changes-index/<sid>.file-rollback.ndjson` | FileHistoryStore | 回滚定位 |
 | 工具备份 | `projects/<slug>/<sid>/backups/` | fs.py 写前快照 | 与 file-history 同源 |
 | 外置结果 | `projects/<slug>/<sid>/tool-results/` | Externalizer | >50KiB 工具输出落盘 |
-| 审计链 | `~/.lambda_app/audit/audit.log` + `audit.anchor` | AuditLog | 防篡改哈希链 |
-| 权限记忆 | `~/.lambda_app/permissions.json` | PermissionMemory | 30 天 TTL 规则（**未接线**，见文末） |
-| MCP 配置 | `~/.lambda_app/mcp.json` | 用户编辑 | 连接器定义，支持 `${ENV}` 替换 |
-| 技能 | `~/.lambda_app/skills/`、`{workspace}/.lambda_app/skills/` | 用户 | SKILL.md 目录 |
-| 子代理 | `~/.lambda_app/subagents/`、`{workspace}/.lambda_app/subagents/` + 包内 builtin | 用户 | agent.yaml 目录 |
+| 审计链 | `~/.soul_buddy/audit/audit.log` + `audit.anchor` | AuditLog | 防篡改哈希链 |
+| 权限记忆 | `~/.soul_buddy/permissions.json` | PermissionMemory | 30 天 TTL 规则（**未接线**，见文末） |
+| MCP 配置 | `~/.soul_buddy/mcp.json` | 用户编辑 | 连接器定义，支持 `${ENV}` 替换 |
+| 技能 | `~/.soul_buddy/skills/`、`{workspace}/.soul_buddy/skills/` | 用户 | SKILL.md 目录 |
+| 子代理 | `~/.soul_buddy/subagents/`、`{workspace}/.soul_buddy/subagents/` + 包内 builtin | 用户 | agent.yaml 目录 |
 | 运行时状态 | `%APPDATA%/<app>/runtime.json` | Electron 主进程 | pid/port（退出时删除） |
-| 日志 | `~/.lambda_app/logs/sidecar.log`（按天滚动，留 14 天） | logging_setup | 后端全部输出 |
+| 日志 | `~/.soul_buddy/logs/sidecar.log`（按天滚动，留 14 天） | logging_setup | 后端全部输出 |
 
-`<slug>` 是 workspace_root 的路径指纹（`C:\andy\codebase\lambda_app` → `c-andy-codebase-lambda_app`），同一项目的会话归在一个项目目录下。
+`<slug>` 是 workspace_root 的路径指纹（`C:\andy\codebase\soul_buddy` → `c-andy-codebase-soul_buddy`），同一项目的会话归在一个项目目录下。
 
 ## 2. 目录结构一图
 
 ```mermaid
 flowchart LR
-    HOME["~/.lambda_app/"]
+    HOME["~/.soul_buddy/"]
 
     subgraph PROJ["projects/&lt;slug&gt;/&lt;sid&gt;/"]
         SJ["session.json"]
@@ -47,7 +47,7 @@ flowchart LR
         CDET["changes-detail/&lt;sid&gt;/cd_*.json<br/>diff 详情"]
     end
 
-    DB[("lambda.db<br/>SQLite 派生索引")]
+    DB[("soulbuddy.db<br/>SQLite 派生索引")]
     AUD["audit/audit.log + anchor<br/>哈希链"]
     SUB["user.md / user_memory.md<br/>记忆投影"]
     CFG["permissions.json / mcp.json"]
@@ -93,7 +93,7 @@ flowchart LR
 sequenceDiagram
     autonumber
     participant API as POST /runs
-    participant A as LambdaAgent.run
+    participant A as SoulAgent.run
     participant J as transcript.jsonl
     participant B as EventBus
     participant T as 工具/文件系统
@@ -180,7 +180,7 @@ flowchart LR
         TJ2[("transcript.jsonl")]
         FHS2[("file-history")]
         AUD2[("audit.log")]
-        DB2[("lambda.db")]
+        DB2[("soulbuddy.db")]
         RJ["runtime.json"]
     end
     subgraph READERS["读取方"]

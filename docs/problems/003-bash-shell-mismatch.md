@@ -102,7 +102,7 @@ def looks_like_path(tok: str) -> bool:
 
 ### 3.1 主修复：把 shell 调用契约写进工具说明
 
-**位置**：`lambda_app/tools/registry.py` 的 `_TOOL_SPECS["bash"]`
+**位置**：`soul_buddy/tools/registry.py` 的 `_TOOL_SPECS["bash"]`
 
 ```python
 {
@@ -145,7 +145,7 @@ def looks_like_path(tok: str) -> bool:
 
 ### 3.2 次修复：bash_scan 识别命令行开关
 
-**位置**：`lambda_app/permissions/bash_scan.py`
+**位置**：`soul_buddy/permissions/bash_scan.py`
 
 ```python
 # A bare "/x" token is a Windows-style command SWITCH (cd /d, dir /s, del /f,

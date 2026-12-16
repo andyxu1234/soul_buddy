@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, streamEvents } from './api'
-import type { LambdaEvent, SessionRecord, PermissionRequest, Artifact, ContextUsage, ImageAttachment, FileAttachment } from './types'
+import type { SoulEvent, SessionRecord, PermissionRequest, Artifact, ContextUsage, ImageAttachment, FileAttachment } from './types'
 import { SessionList, sessionTitle, type NavView } from './components/SessionList'
 import { ChatPanel } from './components/ChatPanel'
 import type { AgentMode } from './components/PlusMenu'
@@ -60,7 +60,7 @@ function fileToBase64(f: File): Promise<string> {
 export default function App() {
   const [sessions, setSessions] = useState<SessionRecord[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [events, setEvents] = useState<LambdaEvent[]>([])
+  const [events, setEvents] = useState<SoulEvent[]>([])
   const [prompt, setPrompt] = useState('')
   // 主 composer 的待发送图片附件（发送失败时要原样还原给用户）
   const [pendingImages, setPendingImages] = useState<ImageAttachment[]>([])
@@ -158,7 +158,7 @@ export default function App() {
     setContextUsage(null)
 
     api.getHistory(sid).then((h) => {
-      const hist = (h || []) as LambdaEvent[]
+      const hist = (h || []) as SoulEvent[]
       setEvents(hist)
       // 从历史事件重建 running 状态:最后一个 run_started 是否被
       // run_finished / run_aborted 覆盖。后端没有单独的"当前是否运行"
@@ -184,7 +184,7 @@ export default function App() {
 
     const close = streamEvents(
       sid,
-      (ev: LambdaEvent) => {
+      (ev: SoulEvent) => {
         if (ev.type === 'permission_request') {
           const req = ev.data as PermissionRequest
           if (permModeRef.current === 'allow_all') {

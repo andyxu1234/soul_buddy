@@ -1,10 +1,10 @@
 """Provider layer + offline scripting (BR-29 / A21)."""
-from lambda_app.providers.base import (
+from soul_buddy.providers.base import (
     ModelTurn, ProviderRequest, ToolCall, ToolSpec,
 )
-from lambda_app.providers.offline import OfflineProvider
-from lambda_app.providers import select_provider
-from lambda_app.config import Settings
+from soul_buddy.providers.offline import OfflineProvider
+from soul_buddy.providers import select_provider
+from soul_buddy.config import Settings
 
 
 def test_tool_spec_structure():
@@ -60,7 +60,7 @@ def test_select_provider_falls_back_to_offline():
 def test_reasoning_of_openai_compatible_variants():
     # DeepSeek-R1 / GLM 用 reasoning_content,OpenRouter 用 reasoning,
     # 部分网关回 dict{text};缺失时必须返回 None。
-    from lambda_app.providers.openai_chat import _reasoning_of
+    from soul_buddy.providers.openai_chat import _reasoning_of
 
     class Msg:
         pass
@@ -85,7 +85,7 @@ def test_reasoning_of_openai_compatible_variants():
 
 def test_key_hint_masks_the_credential():
     """Logs must be able to tell two keys apart without leaking either."""
-    from lambda_app.providers import _key_hint
+    from soul_buddy.providers import _key_hint
 
     assert _key_hint("") == "(empty)"
     hint = _key_hint("sk-cwpkfwch5q5duxf9qhp2wp99ct8ehbx7x4atcr52olq4m1zs")
@@ -100,11 +100,11 @@ def test_provider_build_logs_the_credential_actually_in_play(caplog):
     from a running IDE shadowed it (load_dotenv uses override=False). The only
     symptom was a 401 deep in a warning. One log line names the key and endpoint.
     """
-    from lambda_app.providers import build_named_provider
+    from soul_buddy.providers import build_named_provider
 
     settings = Settings(xiaomi_api_key="tp-cih" + "x" * 40 + "dbc1",
                         xiaomi_base_url="https://api.xiaomimimo.com/v1")
-    with caplog.at_level("INFO", logger="lambda_app.providers"):
+    with caplog.at_level("INFO", logger="soul_buddy.providers"):
         build_named_provider(settings, "xiaomi")
 
     messages = [r.getMessage() for r in caplog.records]

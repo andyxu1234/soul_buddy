@@ -163,7 +163,7 @@ export function ChatPanel({
   const usageBtnRef = useRef<HTMLButtonElement>(null)
   const [expertLabel, setExpertLabel] = useState<{ name: string; color: string } | null>(null)
 
-  // 加载当前会话绑定的专家详情,用于 Lambda 名字旁显示标签
+  // 加载当前会话绑定的专家详情,用于 SoulBuddy 名字旁显示标签
   useEffect(() => {
     if (!session?.expert_id) { setExpertLabel(null); return }
     let cancelled = false
@@ -364,7 +364,7 @@ export function ChatPanel({
     <div className="main">
       <div className="topbar">
         <div className="topbar-title">
-          {session ? sessionTitle(session) : 'Lambda'}
+          {session ? sessionTitle(session) : 'SoulBuddy'}
         </div>
         {session && running && (
           <div className="topbar-meta">
@@ -388,9 +388,9 @@ export function ChatPanel({
           <div className="empty-center">
             <div className="empty-hero">
               <div className="em-logo-lg">
-                <img src="/Lambda.png" alt="Lambda" width={96} height={96} style={{borderRadius:'50%'}} />
+                <img src="/SoulBuddy.png" alt="SoulBuddy" width={96} height={96} style={{borderRadius:'50%'}} />
               </div>
-              <div className="empty-title-lg">Lambda</div>
+              <div className="empty-title-lg">SoulBuddy</div>
               <div className="empty-sub-lg">描述你想做什么，我来帮你写代码、改文件、跑命令</div>
             </div>
 
@@ -490,7 +490,7 @@ export function ChatPanel({
         ) : !hasMessages ? (
           <div className="empty">
             <div className="em-logo">
-              <img src="/Lambda.png" alt="Lambda" width={34} height={34} style={{borderRadius:'50%', objectFit:'cover'}} />
+              <img src="/SoulBuddy.png" alt="SoulBuddy" width={34} height={34} style={{borderRadius:'50%', objectFit:'cover'}} />
             </div>
             <div className="em-title">今天帮你做些什么？</div>
             <div className="em-sub">描述一个目标，Agent 会自己读代码、改文件、跑命令</div>
@@ -539,7 +539,7 @@ export function ChatPanel({
                 <div className="msg-inner">
                   <div className="row">
                     <div className="avatar">
-                      <img src="/Lambda.png" alt="Lambda" width={32} height={32} style={{borderRadius:'50%'}} />
+                      <img src="/SoulBuddy.png" alt="SoulBuddy" width={32} height={32} style={{borderRadius:'50%'}} />
                     </div>
                     <div className="body-wrap">
                       <div className="role-name">{agentName}</div>
@@ -561,7 +561,7 @@ export function ChatPanel({
                 <div className="msg-inner">
                   <div className="row">
                     <div className="avatar">
-                      <img src="/Lambda.png" alt="Lambda" width={32} height={32} style={{borderRadius:'50%'}} />
+                      <img src="/SoulBuddy.png" alt="SoulBuddy" width={32} height={32} style={{borderRadius:'50%'}} />
                     </div>
                     <div className="body-wrap">
                       <div className="role-name">{agentName}</div>

@@ -1,6 +1,6 @@
-# Lambda
+# soul_buddy
 
-![Lambda](assets/avatar/Lambda.png){ align=right width=110 }
+![SoulBuddy](assets/avatar/SoulBuddy.png){ align=right width=110 }
 
 一个**真能用**的  桌面 Coding Agent。
 
@@ -66,7 +66,7 @@ _Rubric：模型说「我做完了」时插入一道验收。硬门槛 Gating（
 
 ![LangSmith 追踪](assets/langsmith.png)
 
-_全链路 Trace：`LambdaAgent.run` 作为根 chain，每次 LLM 调用是子 run，形成嵌套追踪树，可按 `request_id` 与 JSONL 事件流对齐。_
+_全链路 Trace：`SoulAgent.run` 作为根 chain，每次 LLM 调用是子 run，形成嵌套追踪树，可按 `request_id` 与 JSONL 事件流对齐。_
 
 ### 设置
 
@@ -78,16 +78,16 @@ _设置：外观主题（浅色 / 深色 / 跟随系统）、系统提示词（�
 ## 快速启动
 ```
 1. 第一次装依赖（只需一次）
-cd c:\andy\codebase\lambda_app\desktop\node_modules\electron
+cd c:\andy\codebase\soul_buddy\desktop\node_modules\electron
 node install.js
 
 2. 每次启动前先 build renderer（改了 React 代码也要）
-cd c:\andy\codebase\lambda_app\desktop
+cd c:\andy\codebase\soul_buddy\desktop
 npm run build
 
 3. 起 dev
-$env:LAMBDA_LOG_LEVEL  = "DEBUG"
-$env:LAMBDA_PYTHON     = "c:\andy\codebase\lambda_app\.venv\Scripts\python.exe"
+$env:SOUL_LOG_LEVEL  = "DEBUG"
+$env:SOUL_PYTHON     = "c:\andy\codebase\soul_buddy\.venv\Scripts\python.exe"
 npm run dev
 
 4. 关 Electron 后清理残留进程再重开
@@ -103,7 +103,7 @@ Get-Process electron,python -ErrorAction SilentlyContinue | Stop-Process -Force
 | sidecar 通信 | **本地 TCP + 随机端口 + token + httpOnly cookie** | `sidecar.py` 的 Unix socket 在 Windows 上不稳 |
 | 推理层 | **真 LLM tool-calling loop** | 替换 `mini_workbuddy/agent.py` 的 `_plan()` 正则 |
 | Provider | **可切换**（DeepSeek / Anthropic / OpenAI） | 复用 `providers.py` 的 `ToolSpec/ToolCall/ModelTurn` 归一化层 |
-| 仓库位置 | `C:\andy\codebase\lambda_app`（独立仓） | 与 MIT 教学代码隔离，可单独开源/进简历 |
+| 仓库位置 | `C:\andy\codebase\soul_buddy`（独立仓） | 与 MIT 教学代码隔离，可单独开源/进简历 |
 
 ---
 
@@ -118,7 +118,7 @@ Get-Process electron,python -ErrorAction SilentlyContinue | Stop-Process -Force
 | **[data-and-storage.md](architecture-design/data-and-storage.md)** | 数据与存储：全部持久化资产、事件生命周期、审计链、文件历史与回滚 | 排查"数据去哪了" |
 | **[desktop-architecture.md](architecture-design/desktop-architecture.md)** | 桌面端架构：进程模型、启动/关闭时序、看门狗、安全边界 | 排查启动/后端问题 |
 | **[skills-and-mcp.md](architecture-design/skills-and-mcp.md)** | Skills 与 MCP：技能生命周期、权限窄化、连接器信任模型 | 写技能 / 接连接器前 |
-| **[learn-workbuddy-mapping.md](architecture-design/learn-workbuddy-mapping.md)** | 章节对照表：s01–s24 每一章对应 lambda_app 哪个模块、该抄还是该弃、属于哪个阶段 | 与教学代码对照时 |
+| **[learn-workbuddy-mapping.md](architecture-design/learn-workbuddy-mapping.md)** | 章节对照表：s01–s24 每一章对应 soul_buddy 哪个模块、该抄还是该弃、属于哪个阶段 | 与教学代码对照时 |
 | **[test-analysis.md](test-quality/test-analysis.md)** | 需求解析：11 个模块划分、**30 条业务规则**、**Q01–Q26 疑问 + 澄清列**、全量测试点、风险矩阵、准出标准 | 开工前看 —— 澄清已闭环 |
 | **[test-cases.md](test-quality/test-cases.md)** | 完整用例集：**144 条**（含正常 / 异常 / 边界 / 安全 / AI 专项），无阻塞项 | 开发与自测时逐条对照 |
 | **[rubric-design.md](architecture-design/rubric-design.md)** | **运行时 rubric 自评闭环**：维度模型（gating + quality）、信号源映射、规则/LLM 分层判分、聚合门槛、与 `agent.py` 的集成点、INV-15~21、R0–R5 落地分期 | 要动 agent 主循环 / 做交付质量闭环时 |
@@ -152,7 +152,7 @@ Get-Process electron,python -ErrorAction SilentlyContinue | Stop-Process -Force
 - [x] P4 Electron 桌面壳（sidecar 生命周期 + 看门狗）
 - [x] P3 记忆 + SQLite
 - [x] P5 skills/MCP + 子代理 + 正式打包
-- [x] 运行时 rubric 自评闭环（R0–R5 已落地：[rubric-design.md](architecture-design/rubric-design.md) 设计 · [modules/20-rubric.md](./modules/20-rubric.md) 实现 · `LAMBDA_RUBRIC_MODE=advisory|enforce` 启用）
+- [x] 运行时 rubric 自评闭环（R0–R5 已落地：[rubric-design.md](architecture-design/rubric-design.md) 设计 · [modules/20-rubric.md](./modules/20-rubric.md) 实现 · `SOUL_RUBRIC_MODE=advisory|enforce` 启用）
 - [ ] 后续打磨（详见 [agent-loop-map.md](architecture-design/agent-loop-map.md) §12 的已知缺口清单）
 
 ---

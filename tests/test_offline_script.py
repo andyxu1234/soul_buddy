@@ -2,8 +2,8 @@
 import json
 from pathlib import Path
 
-from lambda_app.providers.base import ModelTurn, ToolCall, ProviderRequest
-from lambda_app.providers.offline import OfflineProvider
+from soul_buddy.providers.base import ModelTurn, ToolCall, ProviderRequest
+from soul_buddy.providers.offline import OfflineProvider
 
 
 def test_load_script_file(tmp_path):

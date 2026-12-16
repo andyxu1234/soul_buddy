@@ -3,17 +3,17 @@ import asyncio
 import tempfile
 from pathlib import Path
 
-from lambda_app.providers.base import ModelTurn, ToolCall
-from lambda_app.providers.offline import OfflineProvider
-from lambda_app.permissions import AutoApproveGate
-from lambda_app.config import MAX_TURNS, TURN_BUDGET_WARNING
-from lambda_app.context import build_context_layer
-from lambda_app.storage import SessionStore
-from lambda_app.audit import AuditLog
-from lambda_app.permissions import PermissionPolicy, WorkspaceScope
-from lambda_app.tools import build_default_registry
-from lambda_app.models import SessionRecord
-from lambda_app.agent import LambdaAgent
+from soul_buddy.providers.base import ModelTurn, ToolCall
+from soul_buddy.providers.offline import OfflineProvider
+from soul_buddy.permissions import AutoApproveGate
+from soul_buddy.config import MAX_TURNS, TURN_BUDGET_WARNING
+from soul_buddy.context import build_context_layer
+from soul_buddy.storage import SessionStore
+from soul_buddy.audit import AuditLog
+from soul_buddy.permissions import PermissionPolicy, WorkspaceScope
+from soul_buddy.tools import build_default_registry
+from soul_buddy.models import SessionRecord
+from soul_buddy.agent import SoulAgent
 
 
 def _tc(name, args):
@@ -279,7 +279,7 @@ async def test_long_session_stays_within_budget(workspace):
     scope = WorkspaceScope(workspace)
     policy = PermissionPolicy(scope)
     session = SessionRecord.create(str(workspace))
-    agent = LambdaAgent(storage, build_default_registry(), _StubEvents(),
+    agent = SoulAgent(storage, build_default_registry(), _StubEvents(),
                       audit, provider, policy, context=ctx)
 
     res = await agent.run(session, "read all 40 files", AutoApproveGate())

@@ -5,14 +5,14 @@
 > **实施中 · M1+M2+M3 已落地（24 测试全绿）+ runtime/context 已接线（全局库装配 + persona/recall 段载体），agent 每轮注入与会话结束蒸馏为最后一步**
 > 依据：
 >
-> `learn-octop/lambda-longterm-memory-design.html`
+> `learn-octop/soulbuddy-longterm-memory-design.html`
 >
 > （v3 概念方案） + 
 >
 > `harness_memory v0.9.11`
 >
 > （Octop 落地的参照实现）
-> 目标：把 lambda 的长期记忆从「旧版单表 key-value + 结构化工具写入」升级为「MD 主动档案 + DB 系统蒸馏 + 统一召回」三轨架构，废弃旧 
+> 目标：把 soulbuddy 的长期记忆从「旧版单表 key-value + 结构化工具写入」升级为「MD 主动档案 + DB 系统蒸馏 + 统一召回」三轨架构，废弃旧 
 >
 > `memory`
 >
@@ -72,7 +72,7 @@
 
 ## 3. 新 memory 模块结构
 
-`lambda_app/memory/`（改造 / 新增）：
+`soul_buddy/memory/`（改造 / 新增）：
 
 
 
@@ -98,7 +98,7 @@
 
 ## 4. 五层 DB schema（DDL 概要，参照 harness\_memory 精简）
 
-全部表带 `memory_` 前缀命名空间（lambda 单实例）；时间用 ISO-8601 文本；FTS5 用 `content=` 外部内容表 + `hm_cjk_seg` 逐字 tokenizer + 触发器同步。
+全部表带 `memory_` 前缀命名空间（soulbuddy 单实例）；时间用 ISO-8601 文本；FTS5 用 `content=` 外部内容表 + `hm_cjk_seg` 逐字 tokenizer + 触发器同步。
 
 
 
@@ -296,7 +296,7 @@ recency: 30 天半衰期衰减  score·0.5^(age_days/30)
 
 ***
 
-## 8. lambda 接入点改造清单
+## 8. soulbuddy 接入点改造清单
 
 
 
@@ -325,7 +325,7 @@ recency: 30 天半衰期衰减  score·0.5^(age_days/30)
 
 * 旧 `memory` 表（key-value）**直接废弃，不做任何迁移与兼容**：
 
-1. 新 schema 自建全新库（`lambda-memory.db`），旧表数据**不搬运、不转换、不投影**；
+1. 新 schema 自建全新库（`soulbuddy-memory.db`），旧表数据**不搬运、不转换、不投影**；
 
 2. 代码路径**完全不读取**旧表：`memory/` 包重写后不引用旧表 schema，无兼容层、无降级路径；
 

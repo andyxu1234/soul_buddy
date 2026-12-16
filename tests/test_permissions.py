@@ -1,5 +1,5 @@
 """Permission policy — the ordered rule table (BR-03 / A05 / A06)."""
-from lambda_app.permissions import (
+from soul_buddy.permissions import (
     PermissionPolicy, WorkspaceScope, PermissionRequest, PermissionAction,
 )
 

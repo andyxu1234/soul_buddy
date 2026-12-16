@@ -183,7 +183,7 @@ export function KbEvalPanel({ kbId, kbName, onToast }: Props) {
         <span className="kbe-meta">
           {evalSet?.exists
             ? `评测集 ${evalSet.count} 条 · ${evalSet.hash?.slice(0, 8)}`
-            : '评测集为空 —— 先用 CLI 造题：python -m lambda_app.knowledge.eval_run gen --kb ' + kbId}
+            : '评测集为空 —— 先用 CLI 造题：python -m soul_buddy.knowledge.eval_run gen --kb ' + kbId}
         </span>
         {running && (
           <>

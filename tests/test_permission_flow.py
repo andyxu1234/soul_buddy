@@ -5,9 +5,9 @@ suspends on an ASK and a separate caller resolves it.
 """
 import asyncio
 
-from lambda_app.permissions import PermissionGate
-from lambda_app.providers.base import ModelTurn, ToolCall
-from lambda_app.models import EventType
+from soul_buddy.permissions import PermissionGate
+from soul_buddy.providers.base import ModelTurn, ToolCall
+from soul_buddy.models import EventType
 
 
 class _EventsSpy:

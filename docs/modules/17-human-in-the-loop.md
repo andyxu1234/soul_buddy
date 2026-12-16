@@ -1,6 +1,6 @@
 # 17 · Human-in-the-Loop（人工介入）
 
-> 代码位置：`lambda_app/permissions/policy.py`（决策）· `permissions/gate.py`（挂起/恢复）· `agent.py::_execute_governed`（触发）
+> 代码位置：`soul_buddy/permissions/policy.py`（决策）· `permissions/gate.py`（挂起/恢复）· `agent.py::_execute_governed`（触发）
 > 关联：[08-permissions.md](./08-permissions.md) · [06-agent.md](./06-agent.md)
 > 状态：🟢 已实现
 
@@ -70,7 +70,7 @@ if decision.action == PermissionAction.ASK:
 | 4b | `present_files` | **ALLOW** | 声明式展示，无副作用 |
 | 4c | `list_changes` / `rollback_file` / `rollback_session` | **ALLOW** | 回滚到自动快照，低风险 |
 | 4d | `task` / `load_skill` | **ALLOW** | 委托与加载，子代理自守其门 |
-| 4e | `save_user_preference` / `write_workspace_fact` | **ALLOW** | 只写 `~/.lambda_app` 本地库，落审计 |
+| 4e | `save_user_preference` / `write_workspace_fact` | **ALLOW** | 只写 `~/.soul_buddy` 本地库，落审计 |
 | 5′ | `mcp__<connector>__<tool>` | **ASK** | 远程调用 |
 | 6 | 其他 bash | **ASK** | `bash_default` |
 | 7 | 默认 | **DENY** | 未匹配任何规则 |

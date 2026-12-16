@@ -1,6 +1,6 @@
 """Session storage: JSONL transcript, sequence continuity, tail recovery (ADR-003, INV-7)."""
-from lambda_app.storage import SessionStore
-from lambda_app.models import SessionRecord
+from soul_buddy.storage import SessionStore
+from soul_buddy.models import SessionRecord
 
 
 def test_session_roundtrip(tmp_path):

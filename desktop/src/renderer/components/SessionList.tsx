@@ -175,11 +175,11 @@ export function SessionList({
     <div ref={sidebarRef} className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
       <div className="sidebar-brand">
         <div className="sidebar-brand-logo">
-          <img src="/Lambda.png" alt="Lambda" width={26} height={26} style={{borderRadius:'50%', objectFit:'cover'}} />
+          <img src="/SoulBuddy.png" alt="SoulBuddy" width={26} height={26} style={{borderRadius:'50%', objectFit:'cover'}} />
         </div>
         {!collapsed && (
           <div className="sidebar-brand-text">
-            <div className="sidebar-brand-name">Lambda</div>
+            <div className="sidebar-brand-name">SoulBuddy</div>
             <div className="sidebar-brand-sub">本地 Agent · v0.1.0</div>
           </div>
         )}
